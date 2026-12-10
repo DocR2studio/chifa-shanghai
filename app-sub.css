@@ -61,6 +61,9 @@ h2{margin:24px 18px 12px;font-family:var(--serif);font-weight:800;font-size:1.3r
 .pr.off .now{font-size:1.85rem;color:#fff;text-shadow:0 2px 18px rgba(207,33,41,.55)}
 .pr.off .now sup{color:var(--goldb)}
 .save{display:inline-block;align-self:flex-start;margin-top:3px;font-size:.68rem;font-weight:700;letter-spacing:.02em;color:#7fe0ae;background:rgba(76,195,138,.12);padding:3px 9px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(76,195,138,.3)}
+.pr.ask .now{font-size:1.02rem;font-weight:800;letter-spacing:-.005em;color:var(--goldb)}
+.dbox .pr.ask .now{font-size:1.25rem}
+.cmod{font-size:.7rem;font-weight:600;color:var(--mut);letter-spacing:.01em;line-height:1.35}
 .box{align-self:flex-start;margin-top:3px;font-size:.7rem;font-weight:600;color:var(--txt);background:rgba(255,255,255,.07);padding:4px 10px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--hair2)}
 /* oferta */
 .card.ft{grid-template-columns:134px 1fr;background:linear-gradient(160deg,rgba(207,33,41,.2),rgba(255,255,255,.04) 55%,rgba(255,255,255,.025));box-shadow:inset 0 0 0 1px rgba(227,183,92,.5),0 22px 50px rgba(120,14,20,.38),0 2px 6px rgba(0,0,0,.3)}
