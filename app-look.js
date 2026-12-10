@@ -19,6 +19,12 @@
       if(act!==cur){cur=act;chips.forEach(function(c){var on=c.dataset.jump===act;c.classList.toggle('on',on);if(on&&bar)bar.scrollTo({left:c.offsetLeft-bar.offsetWidth/2+c.offsetWidth/2,behavior:'smooth'})})}}
     var raf=0;window.addEventListener('scroll',function(){if(!raf)raf=requestAnimationFrame(function(){raf=0;onScroll()})},{passive:true});onScroll();
   }
+
+  /* carga suave: la imagen aparece al cargar y su contenedor deja el esqueleto */
+  function done(img){img.classList.add('ld');var box=img.closest('.pc,.em.ph,.hs-slide');if(box)box.classList.add('ok')}
+  document.querySelectorAll('.pc img,.dish .em.ph img,.hs-slide img').forEach(function(img){if(img.complete&&img.naturalWidth)done(img);else{img.addEventListener('load',function(){done(img)},{once:true});img.addEventListener('error',function(){done(img)},{once:true})}});
+  document.addEventListener('load',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&t.closest&&t.closest('#ver'))done(t)},true);
+  new MutationObserver(function(){document.querySelectorAll('#verG img:not(.ld)').forEach(function(img){if(img.complete&&img.naturalWidth)done(img)})}).observe(document.getElementById('verG')||document.body,{childList:true});
   var sp=document.getElementById('splash');if(sp&&!sp.querySelector('.glow')){var g=document.createElement('i');g.className='glow';sp.insertBefore(g,sp.firstChild)}
   if('IntersectionObserver' in window&&!reduce){
     var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -5% 0px'});
