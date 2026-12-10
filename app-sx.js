@@ -4,7 +4,7 @@
 (function(){
   var cs=document.currentScript,BASE=cs&&cs.src?cs.src.replace(/[?#].*$/,'').replace(/[^\/]*$/,''):location.origin+'/';
   var BPATH=new URL(BASE,location.href).pathname;
-  var CASCO=BASE+'img/casco-express.jpg?v=2',SND=BASE+'img/moto-pasada.mp3?v=1',DEST=BASE+'express/?v=11&from=bienvenida';
+  var CASCO=BASE+'img/casco-express.jpg?v=2',SND=BASE+'img/moto-pasada.mp3?v=1',DEST=BASE+'express/?v=12&from=bienvenida';
   var aud=null,box=null,busy=false,timers=[],rmMq=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)');
   function idle(f){(window.requestIdleCallback||function(c){setTimeout(c,1200)})(f,{timeout:4000})}
   function build(){if(box&&box.isConnected)return box;box=document.createElement('div');box.id='sx';box.setAttribute('aria-hidden','true');
