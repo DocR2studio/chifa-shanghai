@@ -1,15 +1,16 @@
 # Créditos de sonido (transición Bienvenida → Shanghai Express)
 
-Archivo: `img/motor-rumm.mp3` (mezcla propia, 3.2 s, mono, 96 kbps, ~-14 LUFS). Patrón "rumm rumm": ralentí → primer golpe de acelerador → pausa → segundo golpe (más fuerte) → el motor se asienta.
+Archivo: `img/moto-pasada.mp3` (mezcla propia, 3.15 s, estéreo, 128 kbps, ~-15 LUFS). Estilo "moto que pasa veloz de lado a lado": la moto se acerca, pasa de izquierda a derecha (con caída de tono Doppler) y se aleja.
 
-**Motor de moto (grabación real)**
-- "Ducati Panigale V4.wav" por **rsn267** (Freesound #584115). Una superbike V4 parada: ralentí y golpes de acelerador.
-- Página original: https://freesound.org/s/584115/
-- Archivo usado: vista previa HQ pública https://cdn.freesound.org/previews/584/584115_2251150-hq.mp3
+**Moto deportiva pasando a velocidad (grabación real)**
+- "Sportsbike Flyby" por **richwise** (Freesound #361403): moto deportiva pasando a velocidad en un circuito, grabada con Zoom H1.
+- Página original: https://freesound.org/people/richwise/sounds/361403/
+- Archivo usado: vista previa HQ pública https://cdn.freesound.org/previews/361/361403_1481531-hq.mp3
 - Licencia: **Creative Commons 0 1.0 (dominio público)** https://creativecommons.org/publicdomain/zero/1.0/ — se puede copiar, modificar, distribuir y usar comercialmente sin pedir permiso ni dar atribución. (Se agradece mencionarlo igualmente.)
-- Edición: se recortaron dos golpes de acelerador reales (aprox. 9.7–10.6 s y 20.9–22.4 s de la grabación) y un tramo de ralentí (4.2–7.0 s) y se reordenaron: ralentí → RUMM → pausa → RUMMM. Luego realce suave de graves (≈110 Hz), saturación suave, compresión y normalización.
+- Edición: recorte de 3.45–6.60 s de la grabación (aproximación + paso + alejamiento), **inversión de canales** para que el paso vaya de izquierda a derecha (en el original iba de derecha a izquierda), realce de la aproximación lejana, realce suave de graves, saturación suave y normalización.
+- No se usó material generado por IA.
 
-**Impacto grave (thump), subida previa y whoosh**
+**Impacto grave al encender la luz (0.5 s) y whoosh sutil en el paso**
 - Sintetizados desde cero con código propio. Sin material de terceros.
 
-**Versión anterior (v4):** "motorbike-acceleration_2.wav" de Lau7, Freesound https://freesound.org/s/156203/, también CC0.
+**Versiones anteriores:** v5 "Ducati Panigale V4" de rsn267 (Freesound #584115); v4 "motorbike-acceleration_2.wav" de Lau7 (Freesound #156203). Ambas CC0.

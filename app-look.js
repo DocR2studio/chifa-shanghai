@@ -33,7 +33,7 @@
 
   /* ===== transición cinematográfica a Shanghai Express ===== */
   (function(){
-    var CASCO='img/casco-express.jpg?v=2',SND='img/motor-rumm.mp3?v=3',DEST='express/?v=10&from=bienvenida';
+    var CASCO='img/casco-express.jpg?v=2',SND='img/moto-pasada.mp3?v=1',DEST='express/?v=10&from=bienvenida';
     var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
     var aud=null,box=null,busy=false,timers=[];
     function idle(f){(window.requestIdleCallback||function(c){setTimeout(c,1200)})(f,{timeout:4000})}
@@ -54,8 +54,8 @@
       try{if(!aud){aud=new Audio(SND)}aud.currentTime=0;aud.volume=1;var pr=aud.play();if(pr&&pr.catch)pr.catch(function(){})}catch(err){}
       box.className='on';
       t(function(){box.classList.add('go')},500);
-      t(function(){box.classList.add('out')},2300);
-      t(leave,3100);
+      t(function(){box.classList.add('out')},2450);
+      t(leave,3200);
     }
     document.querySelectorAll('a[href]').forEach(function(a){var h=a.getAttribute('href')||'';if(/^(\.\/)?express\/?(\?|#|$)/.test(h))a.addEventListener('click',start)});
     window.addEventListener('pageshow',function(ev){reset()});
