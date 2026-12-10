@@ -26,8 +26,8 @@ const products=[
 {id:'alitas',name:'Alitas empanizadas',unit:'S/ 5.00 c/u',price:5,cat:'Bocaditos',photo:'assets/bocaditos/alitas.jpg?v=6',real:true},
 {id:'enrollado-1',name:'Enrollado de primavera x1',unit:'S/ 5.00 c/u',price:5,cat:'Bocaditos',photo:'assets/bocaditos/enrollados.jpg?v=6',real:true},
 {id:'enrollado',name:'Enrollado de primavera x3',unit:'3 x S/ 14.00',price:14,cat:'Bocaditos',photo:'assets/bocaditos/enrollados.jpg?v=6',real:true},
-{id:'min-pao-1',name:'Min pao dulce o salado x1',unit:'S/ 5.00 c/u',price:5,cat:'Bocaditos',photo:'assets/bocaditos/min-pao.jpg?v=6',real:true},
-{id:'min-pao',name:'Min pao dulce o salado x3',unit:'3 x S/ 14.00',price:14,cat:'Bocaditos',photo:'assets/bocaditos/min-pao.jpg?v=6',real:true},
+{id:'min-pao-1',name:'Min pao dulce o salado x1',unit:'S/ 6.00 c/u',price:6,cat:'Bocaditos',photo:'assets/bocaditos/min-pao.jpg?v=6',real:true},
+{id:'min-pao',name:'Min pao dulce o salado x3',unit:'3 x S/ 16.00',price:16,cat:'Bocaditos',photo:'assets/bocaditos/min-pao.jpg?v=6',real:true},
 {id:'wantan',name:'Wantán frito especial x6',unit:'6 x S/ 12.00 · relleno de chancho y pollo',price:12,cat:'Bocaditos',photo:'assets/bocaditos/wantan-frito.jpg?v=6',real:true},
 {id:'wantan-12',name:'Wantán frito especial x12',unit:'12 x S/ 22.00 · relleno de chancho y pollo',price:22,cat:'Bocaditos',photo:'assets/bocaditos/wantan-frito.jpg?v=6',real:true}
 ];
