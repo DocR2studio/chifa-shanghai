@@ -2,7 +2,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pedidos de China · Chifa Shanghai</title><meta name="theme-color" content="#0d0808"><link rel="icon" type="image/png" href="../img/app/icon-192.png?v=4">
-<link rel="stylesheet" href="../app-sub.css?v=3"><link rel="stylesheet" href="../app-sx.css?v=1"></head><body>
+<link rel="stylesheet" href="../app-sub.css?v=4"><link rel="stylesheet" href="../app-sx.css?v=1"></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="flag-cn" viewBox="0 0 30 20"><rect width="30" height="20" fill="#de2910"/><g fill="#ffde00"><polygon points="5,2 5.9,4.6 8.6,4.6 6.4,6.2 7.2,8.8 5,7.2 2.8,8.8 3.6,6.2 1.4,4.6 4.1,4.6"/><circle cx="10" cy="2" r=".9"/><circle cx="12" cy="4" r=".9"/><circle cx="12" cy="7" r=".9"/><circle cx="10" cy="9" r=".9"/></g></symbol>
 <symbol id="flag-pe" viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff"/><rect width="10" height="20" fill="#d91023"/><rect x="20" width="10" height="20" fill="#d91023"/></symbol>
@@ -26,6 +26,7 @@
 <!-- DETALLE -->
 <section class="scr" id="s-detalle"><div class="dimg"><img id="dImg" alt=""></div>
 <div class="dbox"><h1 id="dName"></h1><div id="dPr"></div><ul class="specs" id="dSpecs"></ul>
+<div id="dCol"></div>
 <div class="dact"><div class="qty"><span class="lb">Pedir</span><button type="button" id="dMinus" aria-label="Menos">−</button><span id="dQ">1</span><button type="button" id="dPlus" aria-label="Más">+</button></div>
 <button class="add" type="button" id="dAdd">Añadir al carrito</button></div></div></section>
 
@@ -84,7 +85,7 @@
 </nav>
 <script>
 (function(){
-var V='?v=3';
+var V='?v=4';
 // PRECIOS: p = precio actual en soles (el carrito y los totales usan este valor). old = precio regular tachado (solo en oferta).
 var P=[
  {id:'tomate-to9088bt',n:'Parlante Grande Tomate TO-9088BT',d:'120 W, 2 parlantes de 12", pantalla Android',p:1250,old:1600,tag:'Importación',unit:'caja',cat:'Parlantes grandes',box:'Caja completa: 02 unidades',img:'img/tomate-to9088bt-card.jpg?v=2',full:'img/tomate-to9088bt-flyer.jpg?v=2',
@@ -99,13 +100,13 @@ var P=[
  {id:"dp1432",n:"Parlante torre 2 x 10\" 160 W con pantalla 14.1\"",d:"160 W · 2 parlantes de 10 pulgadas · pantalla 14.1\" · 2 micrófonos",q:1,model:"DP-1432",colors:"Único (negro)",cat:"Parlantes grandes",tag:'Importación',img:"../img/china/dp1432.jpg?v=1",sp:[["Modelo","DP-1432"],["Potencia","160 W"],["Parlantes","2 x 10 pulgadas"],["Pantalla","14.1 pulgadas, abatible sobre el parlante"],["Medidas","355 × 360 × 880 mm"],["Luz","Aros de luz de colores (RGB) en el frente"],["Incluye","2 micrófonos, control remoto y cable de corriente"],["Color","Único (negro)"]]},
  {id:"dp1521a",n:"Parlante doble 2 x 15\" con 2 micrófonos",d:"60 W · 2 parlantes de 15 pulgadas · 2 micrófonos · radio FM",q:1,model:"DP-1521A",colors:"Único (negro)",cat:"Parlantes grandes",tag:'Importación',img:"../img/china/dp1521a.jpg?v=1",sp:[["Modelo","DP-1521A"],["Potencia","60 W"],["Parlantes","2 x 15 pulgadas"],["Micrófonos","Dual: 2 micrófonos"],["Medidas","440 × 448 × 1110 mm"],["Luz","Luz azul en los parlantes"],["Funciones","Recargable, radio FM, EQ (ecualizador)"],["Incluye","2 micrófonos, control remoto y cable"],["Color","Único (negro)"]]},
  {id:"dp2887",n:"Parlante triple 3 x 8\" con luces de colores",d:"20 W · 3 parlantes de 8 pulgadas · micrófono único · radio FM",q:1,model:"DP-2887",colors:"Único (negro)",cat:"Parlantes grandes",tag:'Importación',img:"../img/china/dp2887.jpg?v=1",sp:[["Modelo","DP-2887"],["Potencia","20 W"],["Parlantes","3 x 8 pulgadas"],["Micrófono","Único"],["Medidas","290 × 280 × 896 mm"],["Luz","Luces de colores en cada parlante"],["Funciones","Recargable, radio FM, EQ (ecualizador)"],["Incluye","Micrófono, control remoto y cable de carga"],["Color","Único (negro)"]]},
- {id:"s3000mini",n:"Parlante portátil con luz RGB y correa",d:"Inalámbrico · luz RGB · 164 × 157 × 178 mm",q:1,model:"S3000MINI",colors:"Negro, Rojo y Azul",cat:"Parlantes portátiles",tag:'Importación',img:"../img/china/s3000mini.jpg?v=1",sp:[["Modelo","S3000MINI"],["Tipo","Parlante portátil inalámbrico"],["Medidas","164 × 157 × 178 mm"],["Luz","Luz de colores (RGB)"],["Entradas","AUX, USB, ranura TF y Type-C"],["Transporte","Con correa"],["Colores","Negro, Rojo y Azul"]]},
- {id:"s5500",n:"Parlante portátil resistente al agua IPX6",d:"Inalámbrico · IPX6 · luz RGB · 92 × 91 × 224 mm",q:1,model:"S5500",colors:"Negro, Rojo, Azul y Caqui",cat:"Parlantes portátiles",tag:'Importación',img:"../img/china/s5500.jpg?v=1",sp:[["Modelo","S5500"],["Tipo","Parlante portátil inalámbrico"],["Resistencia al agua","IPX6"],["Medidas","92 × 91 × 224 mm"],["Luz","Aro de luz de colores (RGB)"],["Entradas","AUX, USB, ranura TF y Type-C"],["Transporte","Con correa"],["Colores","Negro, Rojo, Azul y Caqui"]]},
- {id:"s3300",n:"Parlante portátil compacto con correa",d:"Inalámbrico · compacto · 107 × 105 × 121 mm",q:1,model:"S3300",colors:"Negro, Rojo, Azul y Camuflaje",cat:"Parlantes portátiles",tag:'Importación',img:"../img/china/s3300.jpg?v=1",sp:[["Modelo","S3300"],["Tipo","Parlante portátil inalámbrico"],["Medidas","107 × 105 × 121 mm"],["Entradas","USB, ranura TF y Type-C"],["Transporte","Con correa"],["Incluye","Cable de carga"],["Colores","Negro, Rojo, Azul y Camuflaje"]]},
- {id:"s3500mini",n:"Parlante portátil con luz RGB multicolor",d:"Inalámbrico · luz RGB multicolor · 100 × 102 × 128 mm",q:1,model:"S3500MINI",colors:"Negro, Rojo, Azul y Caqui",cat:"Parlantes portátiles",tag:'Importación',img:"../img/china/s3500mini.jpg?v=1",sp:[["Modelo","S3500MINI"],["Tipo","Parlante portátil inalámbrico"],["Medidas","100 × 102 × 128 mm"],["Luz","Luz de colores (RGB) en el frente"],["Entradas","AUX, USB, ranura TF y Type-C"],["Transporte","Con correa"],["Colores","Negro, Rojo, Azul y Caqui"]]},
- {id:"s5500mini",n:"Parlante portátil resistente al agua IPX7",d:"Inalámbrico · IPX7 · luz RGB",q:1,model:"S5500MINI",colors:"Negro, Rojo, Azul y Caqui",cat:"Parlantes portátiles",tag:'Importación',img:"../img/china/s5500mini.jpg?v=1",sp:[["Modelo","S5500MINI"],["Tipo","Parlante portátil inalámbrico"],["Resistencia al agua","IPX7"],["Luz","Aro de luz de colores (RGB)"],["Entradas","AUX, USB, ranura TF y Type-C"],["Transporte","Con correa"],["Colores","Negro, Rojo, Azul y Caqui"]]},
- {id:"s8100mini",n:"Parlante portátil luz RGB lateral",d:"Inalámbrico · luz RGB · 103 × 105 × 137 mm",q:1,model:"S8100MINI",colors:"Negro, Rojo, Azul y Caqui",cat:"Parlantes portátiles",tag:'Importación',img:"../img/china/s8100mini.jpg?v=1",sp:[["Modelo","S8100MINI"],["Tipo","Parlante portátil inalámbrico"],["Medidas","103 × 105 × 137 mm"],["Luz","Luz de colores (RGB) lateral"],["Entradas","AUX, USB, ranura TF y Type-C"],["Incluye","Cable de carga y cable AUX"],["Colores","Negro, Rojo, Azul y Caqui"]]},
- {id:"s6100",n:"Parlante portátil HI-FI con luz RGB",d:"Inalámbrico · HI-FI · luz RGB · 96 × 95 × 123 mm",q:1,model:"S6100",colors:"Negro, Rojo, Azul y Camuflaje",cat:"Parlantes portátiles",tag:'Importación',img:"../img/china/s6100.jpg?v=1",sp:[["Modelo","S6100"],["Tipo","Parlante portátil inalámbrico"],["Sonido","HI-FI"],["Medidas","96 × 95 × 123 mm"],["Luz","Aro de luz de colores (RGB)"],["Transporte","Con correa"],["Incluye","Cable de carga y cable AUX"],["Colores","Negro, Rojo, Azul y Camuflaje"]]},
+ {id:"s3000mini",n:"Parlante portátil con luz RGB y correa",d:"Inalámbrico · luz RGB · 164 × 157 × 178 mm",q:1,model:"S3000MINI",cols:["Negro","Rojo","Azul"],cat:"Parlantes portátiles",tag:'Importación',img:"../img/china/s3000mini.jpg?v=1",sp:[["Modelo","S3000MINI"],["Tipo","Parlante portátil inalámbrico"],["Medidas","164 × 157 × 178 mm"],["Luz","Luz de colores (RGB)"],["Entradas","AUX, USB, ranura TF y Type-C"],["Transporte","Con correa"]]},
+ {id:"s5500",n:"Parlante portátil resistente al agua IPX6",d:"Inalámbrico · IPX6 · luz RGB · 92 × 91 × 224 mm",q:1,model:"S5500",cols:["Negro","Rojo","Azul","Caqui"],cat:"Parlantes portátiles",tag:'Importación',img:"../img/china/s5500.jpg?v=1",sp:[["Modelo","S5500"],["Tipo","Parlante portátil inalámbrico"],["Resistencia al agua","IPX6"],["Medidas","92 × 91 × 224 mm"],["Luz","Aro de luz de colores (RGB)"],["Entradas","AUX, USB, ranura TF y Type-C"],["Transporte","Con correa"]]},
+ {id:"s3300",n:"Parlante portátil compacto con correa",d:"Inalámbrico · compacto · 107 × 105 × 121 mm",q:1,model:"S3300",cols:["Negro","Rojo","Azul","Camuflaje"],cat:"Parlantes portátiles",tag:'Importación',img:"../img/china/s3300.jpg?v=1",sp:[["Modelo","S3300"],["Tipo","Parlante portátil inalámbrico"],["Medidas","107 × 105 × 121 mm"],["Entradas","USB, ranura TF y Type-C"],["Transporte","Con correa"],["Incluye","Cable de carga"]]},
+ {id:"s3500mini",n:"Parlante portátil con luz RGB multicolor",d:"Inalámbrico · luz RGB multicolor · 100 × 102 × 128 mm",q:1,model:"S3500MINI",cols:["Negro","Rojo","Azul","Caqui"],cat:"Parlantes portátiles",tag:'Importación',img:"../img/china/s3500mini.jpg?v=1",sp:[["Modelo","S3500MINI"],["Tipo","Parlante portátil inalámbrico"],["Medidas","100 × 102 × 128 mm"],["Luz","Luz de colores (RGB) en el frente"],["Entradas","AUX, USB, ranura TF y Type-C"],["Transporte","Con correa"]]},
+ {id:"s5500mini",n:"Parlante portátil resistente al agua IPX7",d:"Inalámbrico · IPX7 · luz RGB",q:1,model:"S5500MINI",cols:["Negro","Rojo","Azul","Caqui"],cat:"Parlantes portátiles",tag:'Importación',img:"../img/china/s5500mini.jpg?v=1",sp:[["Modelo","S5500MINI"],["Tipo","Parlante portátil inalámbrico"],["Resistencia al agua","IPX7"],["Luz","Aro de luz de colores (RGB)"],["Entradas","AUX, USB, ranura TF y Type-C"],["Transporte","Con correa"]]},
+ {id:"s8100mini",n:"Parlante portátil luz RGB lateral",d:"Inalámbrico · luz RGB · 103 × 105 × 137 mm",q:1,model:"S8100MINI",cols:["Negro","Rojo","Azul","Caqui"],cat:"Parlantes portátiles",tag:'Importación',img:"../img/china/s8100mini.jpg?v=1",sp:[["Modelo","S8100MINI"],["Tipo","Parlante portátil inalámbrico"],["Medidas","103 × 105 × 137 mm"],["Luz","Luz de colores (RGB) lateral"],["Entradas","AUX, USB, ranura TF y Type-C"],["Incluye","Cable de carga y cable AUX"]]},
+ {id:"s6100",n:"Parlante portátil HI-FI con luz RGB",d:"Inalámbrico · HI-FI · luz RGB · 96 × 95 × 123 mm",q:1,model:"S6100",cols:["Negro","Rojo","Azul","Camuflaje"],cat:"Parlantes portátiles",tag:'Importación',img:"../img/china/s6100.jpg?v=1",sp:[["Modelo","S6100"],["Tipo","Parlante portátil inalámbrico"],["Sonido","HI-FI"],["Medidas","96 × 95 × 123 mm"],["Luz","Aro de luz de colores (RGB)"],["Transporte","Con correa"],["Incluye","Cable de carga y cable AUX"]]},
  {id:'parlante',cat:'Parlantes portátiles',n:'Parlante Bluetooth mediano',d:'Sonido potente, batería recargable',p:189,img:'img/parlante.jpg'+V,
   sp:[['Potencia','30 W'],['Conexión','Bluetooth 5.3, AUX, USB'],['Batería','Hasta 12 horas'],['Extra','Resistente a salpicaduras, luz LED'],['Tamaño','Mediano, con correa']]},
  {id:'lavadora',cat:'Otros',n:'Lavadora automática 16 kg',d:'Carga superior, tapa de vidrio',p:1299,img:'img/lavadora.jpg'+V,
@@ -114,9 +115,21 @@ var P=[
   sp:[['Pantalla','6.7 pulgadas'],['Memoria','8 GB RAM / 256 GB'],['Cámara','Triple cámara 50 MP'],['Batería','5000 mAh, carga rápida'],['Red','4G / 5G, doble SIM']]}
 ];
 var byId={};P.forEach(function(x){byId[x.id]=x});
+// COLORES: cols = colores disponibles (solo portatiles con varias opciones). El carrito guarda claves "id~Color" para que cada color sea una linea aparte.
+var selCol={};
+function hasCols(x){return !!(x&&x.cols&&x.cols.length>1)}
+function curCol(x){return hasCols(x)?(selCol[x.id]||x.cols[0]):''}
+function pidOf(k){var i=k.indexOf('~');return i<0?k:k.slice(0,i)}
+function colOf(k){var i=k.indexOf('~');return i<0?'':k.slice(i+1)}
+function keyOf(id){var x=byId[id];return hasCols(x)?id+'~'+curCol(x):id}
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function swatchHtml(x){if(!hasCols(x))return '';var c=curCol(x);
+ return '<div class="sws" role="group" aria-label="Colores disponibles"><span class="swl">Color: <b>'+esc(c)+'</b></span>'+x.cols.map(function(n){var on=n===c;return '<button type="button" class="sw" data-sw="'+x.id+'" data-n="'+esc(n)+'" aria-label="Color '+esc(n)+'" aria-pressed="'+on+'" title="'+esc(n)+'"><i class="dot k-'+n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')+'" aria-hidden="true"></i></button>'}).join('')+'</div>'}
+function setCol(id,n){var x=byId[id];if(!hasCols(x)||x.cols.indexOf(n)<0)return;selCol[id]=n;
+ document.querySelectorAll('[data-sw="'+id+'"]').forEach(function(b){var on=b.dataset.n===n;b.setAttribute('aria-pressed',on);var l=b.parentNode.querySelector('.swl b');if(l)l.textContent=n})}
 var KEY='chifaChinaCart';
 function line(x,n){return x.q?'A consultar':soles(x.p*n)}
-function hasQ(){for(var k in cart)if(byId[k]&&byId[k].q)return true;return false}
+function hasQ(){for(var k in cart)if(byId[pidOf(k)]&&byId[pidOf(k)].q)return true;return false}
 function fmt(n){var s=n.toFixed(2).split('.');return[s[0].replace(/\B(?=(\d{3})+(?!\d))/g,','),s[1]]}
 function whole(n){var f=fmt(n);return 'S/ '+f[0]+(f[1]==='00'?'':'.'+f[1])}
 // bloque de precio: oferta (regular tachado + promo grande + ahorro) o precio referencial
@@ -126,32 +139,34 @@ var cart=load();function save(){try{localStorage.setItem(KEY,JSON.stringify(cart
 function soles(n){var s=n.toFixed(2).split('.');return 'S/ '+s[0].replace(/\B(?=(\d{3})+(?!\d))/g,',')+'.'+s[1]}
 function $(i){return document.getElementById(i)}
 function count(){var c=0;for(var k in cart)c+=cart[k];return c}
-function total(){var t=0;for(var k in cart)if(byId[k]&&!byId[k].q)t+=byId[k].p*cart[k];return t}
+function total(){var t=0;for(var k in cart)if(byId[pidOf(k)]&&!byId[pidOf(k)].q)t+=byId[pidOf(k)].p*cart[k];return t}
 var toastH;function toast(m){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toastH);toastH=setTimeout(function(){t.style.display='none'},1800)}
-function add(id,q){cart[id]=(cart[id]||0)+q;save();toast('Añadido al carrito: '+q+' × '+byId[id].n.split(' ')[0])}
+function add(id,q){var x=byId[id],k=keyOf(id);cart[k]=(cart[k]||0)+q;save();toast('Añadido al carrito: '+q+' × '+x.n.split(' ')[0]+(colOf(k)?' · '+colOf(k):''))}
 // catalogo
 var qs={};P.forEach(function(x){qs[x.id]=1});var fcat='Todos',CATS=['Todos','Parlantes grandes','Parlantes portátiles','Otros'];
 function rc(){$('chips').innerHTML=CATS.map(function(c){return '<button type="button" role="tab" aria-selected="'+(c===fcat)+'" class="'+(c===fcat?'on':'')+'" data-c="'+c+'">'+c+'</button>'}).join('')}
-function rl(){$('list').innerHTML=P.filter(function(x){return fcat==='Todos'||x.cat===fcat}).map(function(x){return '<div class="card'+(x.old?' ft':'')+'"><div class="ph"><img src="'+x.img+'" alt="'+x.n.replace(/"/g,'&quot;')+'" loading="lazy"><span class="ref">'+(x.tag||'Ejemplo')+'</span></div><div class="bd'+'">'+(x.old?'<span class="offer"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-fire"/></svg>Oferta</span>':'')+'<b>'+x.n+'</b><span class="ds">'+x.d+'</span>'+(x.model?'<span class="cmod">Modelo '+x.model+(x.colors?' · '+x.colors:'')+'</span>':'')+pHtml(x)+(x.box?'<span class="box">'+x.box+'</span>':'')+'</div><div class="ac"><div class="row"><button class="det" type="button" data-det="'+x.id+'">Detalles</button><div class="qty"><span class="lb">Pedir</span><button type="button" data-m="'+x.id+'" aria-label="Menos">&minus;</button><span id="q-'+x.id+'">1</span><button type="button" data-p="'+x.id+'" aria-label="M\u00e1s">+</button></div></div><button class="add" type="button" data-add="'+x.id+'">A\u00f1adir al carrito</button></div></div>'}).join('')}
+function rl(){$('list').innerHTML=P.filter(function(x){return fcat==='Todos'||x.cat===fcat}).map(function(x){return '<div class="card'+(x.old?' ft':'')+'"><div class="ph"><img src="'+x.img+'" alt="'+x.n.replace(/"/g,'&quot;')+'" loading="lazy"><span class="ref">'+(x.tag||'Ejemplo')+'</span></div><div class="bd'+'">'+(x.old?'<span class="offer"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-fire"/></svg>Oferta</span>':'')+'<b>'+x.n+'</b><span class="ds">'+x.d+'</span>'+(x.model?'<span class="cmod">Modelo '+x.model+(x.colors?' · '+x.colors:'')+'</span>':'')+pHtml(x)+(x.box?'<span class="box">'+x.box+'</span>':'')+'</div><div class="ac"><div class="row"><button class="det" type="button" data-det="'+x.id+'">Detalles</button><div class="qty"><span class="lb">Pedir</span><button type="button" data-m="'+x.id+'" aria-label="Menos">&minus;</button><span id="q-'+x.id+'">1</span><button type="button" data-p="'+x.id+'" aria-label="M\u00e1s">+</button></div></div><button class="add" type="button" data-add="'+x.id+'">A\u00f1adir al carrito</button>'+swatchHtml(x)+'</div></div>'}).join('')}
 rc();rl();
 $('chips').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;fcat=b.dataset.c;rc();rl();window.scrollTo(0,0)});
 $('list').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var d=b.dataset;
+ if(d.sw){setCol(d.sw,d.n);return}
  if(d.det)go('detalle',d.det);
  else if(d.m){qs[d.m]=Math.max(1,qs[d.m]-1);$('q-'+d.m).textContent=qs[d.m]}
  else if(d.p){qs[d.p]=Math.min(20,qs[d.p]+1);$('q-'+d.p).textContent=qs[d.p]}
  else if(d.add){add(d.add,qs[d.add]);qs[d.add]=1;$('q-'+d.add).textContent=1}});
 // detalle
 var cur=null,dq=1;
-function detail(id){var x=byId[id];if(!x)return false;cur=id;dq=1;$('dQ').textContent=1;$('dImg').src=x.full||x.img;$('dImg').parentNode.className='dimg'+(x.full?' fl':'');$('dImg').alt=x.n;$('dName').textContent=x.n;$('dPr').innerHTML=pHtml(x,true)+(x.box?'<span class="box">'+x.box+'</span>':'');
+function detail(id){var x=byId[id];if(!x)return false;cur=id;dq=1;$('dQ').textContent=1;$('dImg').src=x.full||x.img;$('dImg').parentNode.className='dimg'+(x.full?' fl':'');$('dImg').alt=x.n;$('dName').textContent=x.n;$('dCol').innerHTML=swatchHtml(x);$('dPr').innerHTML=pHtml(x,true)+(x.box?'<span class="box">'+x.box+'</span>':'');
  $('dSpecs').innerHTML=x.sp.map(function(s){return '<li><span>'+s[0]+'</span>'+s[1]+'</li>'}).join('');return true}
 $('dMinus').onclick=function(){dq=Math.max(1,dq-1);$('dQ').textContent=dq};$('dPlus').onclick=function(){dq=Math.min(20,dq+1);$('dQ').textContent=dq};
+$('dCol').addEventListener('click',function(e){var b=e.target.closest('button[data-sw]');if(b)setCol(b.dataset.sw,b.dataset.n)});
 $('dAdd').onclick=function(){add(cur,dq);dq=1;$('dQ').textContent=1};
 // carrito
-function sumHtml(){var h='';for(var k in cart)if(byId[k])h+='<div><span>'+cart[k]+' × '+byId[k].n+'</span><span>'+line(byId[k],cart[k])+'</span></div>';return h+'<div class="t"><span>Total'+(hasQ()?' referencial':'')+'</span><span>'+(total()||!hasQ()?soles(total()):'A consultar')+'</span></div>'+(hasQ()?'<p class="qn">'+(total()?'+ ':'')+'productos con precio a consultar</p>':'')}
-function renderCart(){var keys=Object.keys(cart).filter(function(k){return byId[k]&&cart[k]>0});
+function sumHtml(){var h='';for(var k in cart)if(byId[pidOf(k)])h+='<div><span>'+cart[k]+' × '+byId[pidOf(k)].n+(colOf(k)?' · '+esc(colOf(k)):'')+'</span><span>'+line(byId[pidOf(k)],cart[k])+'</span></div>';return h+'<div class="t"><span>Total'+(hasQ()?' referencial':'')+'</span><span>'+(total()||!hasQ()?soles(total()):'A consultar')+'</span></div>'+(hasQ()?'<p class="qn">'+(total()?'+ ':'')+'productos con precio a consultar</p>':'')}
+function renderCart(){var keys=Object.keys(cart).filter(function(k){return byId[pidOf(k)]&&cart[k]>0});
  if(!keys.length){$('cItems').innerHTML='<p class="empty">Tu carrito está vacío.<br>Agrega productos desde el catálogo.</p>';$('cSum').style.display='none';$('buy').disabled=true;return}
  $('cSum').style.display='';$('buy').disabled=false;
- $('cItems').innerHTML=keys.map(function(k){var x=byId[k];return '<div class="ci"><img src="'+x.img+'" alt=""><div><b>'+x.n+'</b><small>'+(x.q?'Precio a consultar':soles(x.p)+' c/u')+(x.old?' <s>'+soles(x.old)+'</s>':'')+(x.box?' · '+x.box:'')+'</small><div class="qty" style="margin-top:6px"><button type="button" data-cm="'+k+'">−</button><span>'+cart[k]+'</span><button type="button" data-cp="'+k+'">+</button></div></div><div class="st">'+line(x,cart[k])+'<button class="rm" type="button" data-rm="'+k+'">Quitar</button></div></div>'}).join('');
+ $('cItems').innerHTML=keys.map(function(k){var x=byId[pidOf(k)],c=colOf(k);return '<div class="ci"><img src="'+x.img+'" alt=""><div><b>'+x.n+(c?' <span class="ccol">· '+esc(c)+'</span>':'')+'</b><small>'+(x.q?'Precio a consultar':soles(x.p)+' c/u')+(x.old?' <s>'+soles(x.old)+'</s>':'')+(x.box?' · '+x.box:'')+'</small><div class="qty" style="margin-top:6px"><button type="button" data-cm="'+k+'">−</button><span>'+cart[k]+'</span><button type="button" data-cp="'+k+'">+</button></div></div><div class="st">'+line(x,cart[k])+'<button class="rm" type="button" data-rm="'+k+'">Quitar</button></div></div>'}).join('');
  $('cSum').innerHTML=sumHtml()}
 $('cItems').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var d=b.dataset;
  if(d.cm){cart[d.cm]--;if(cart[d.cm]<=0)delete cart[d.cm]}else if(d.cp){cart[d.cp]=Math.min(20,cart[d.cp]+1)}else if(d.rm){delete cart[d.rm]}else return;save();renderCart()});
