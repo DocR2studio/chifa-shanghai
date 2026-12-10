@@ -176,7 +176,7 @@ h3 a{font-family:var(--caps);font-size:.74rem;font-weight:700;letter-spacing:.1e
 #pinGate button{background:linear-gradient(180deg,#d4202a,#8a0d14)!important;border:1.5px solid var(--gold)!important}
 #pinGate .pg-err{color:#ff9a9a!important}
 @media (max-width:360px){.brand b{font-size:1.3rem}.logo{width:104px}}
-</style><link rel="icon" type="image/png" href="img/app/icon-192.png?v=4"><link rel="stylesheet" href="app-look.css?v=9"></head><body>
+</style><link rel="icon" type="image/png" href="img/app/icon-192.png?v=4"><link rel="stylesheet" href="app-look.css?v=10"><link rel="stylesheet" href="app-sx.css?v=1"></head><body>
 <!-- PIN de mesa (se pide una vez por celular) -->
 <style>
 #pinGate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:#fff4d6;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -258,8 +258,8 @@ h3 a{font-family:var(--caps);font-size:.74rem;font-weight:700;letter-spacing:.1e
 </div>
 <h3 class="imh" id="sec-import"><span>Shanghai Import<small class="imt">Somos importadores chinos <b>al por mayor y menor</b></small></span></h3>
 <div class="imp">
- <a class="it" href="china/?v=1#catalogo"><img class="it-ph" src="img/app/imp-china.jpg?v=4" alt="" loading="lazy" decoding="async"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M10 9V5"/></svg></i><b>Pedidos de China</b><small>Encarga y recibe en Perú</small><span class="ia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></a>
- <a class="it" href="market/?v=7"><img class="it-ph" src="img/app/imp-market.jpg?v=4" alt="" loading="lazy" decoding="async"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg></i><b>Market</b><small>Compras al por mayor y menor</small><span class="ia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></a>
+ <a class="it" href="china/?v=2#catalogo"><img class="it-ph" src="img/app/imp-china.jpg?v=4" alt="" loading="lazy" decoding="async"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M10 9V5"/></svg></i><b>Pedidos de China</b><small>Encarga y recibe en Perú</small><span class="ia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></a>
+ <a class="it" href="market/?v=8"><img class="it-ph" src="img/app/imp-market.jpg?v=4" alt="" loading="lazy" decoding="async"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg></i><b>Market</b><small>Compras al por mayor y menor</small><span class="ia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></a>
 </div>
 <h3 id="sec-vendido">Lo más vendido <a href="#ver-mas-vendido" data-ver="mas-vendido" data-t="Lo más vendido">Ver todo ›</a></h3>
 <div class="hs">
@@ -296,5 +296,5 @@ function hide(){V.style.display='none';document.body.style.overflow=''}
 document.getElementById('verBack').onclick=function(){if(history.state&&history.state.ver)history.back();else{history.replaceState(null,'','#inicio');hide()}};
 function sync(){var m=location.hash.match(/^#ver-(.+)$/);if(m&&L[m[1]])show(m[1]);else hide()}
 window.addEventListener('popstate',sync);sync()})();</script>
-<script src="app-look.js?v=9" defer></script>
+<script src="app-look.js?v=10" defer></script><script src="app-sx.js?v=1" defer></script>
 </body></html>

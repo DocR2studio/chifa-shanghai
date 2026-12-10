@@ -1,4 +1,4 @@
-# Shanghai Express — beta web v2 (diseño v5)
+# Shanghai Express (diseño v5)
 
 Prototipo estático móvil para Abancay. No es APK, no tiene backend y no realiza pedidos, cobros, SMS, llamadas ni GPS reales.
 
@@ -66,7 +66,7 @@ Leaflet local; tiles OpenStreetMap requieren conexión. Ruta y ubicaciones dibuj
 ## Archivos de esta revisión
 
 Modificados: app.js, styles.css, README.md.
-Añadidos: assets/rider-demo.svg, _dev/test-v2.cjs.
+Añadidos: assets/rider-carlos.svg, _dev/test-v2.cjs.
 Sin cambios: index.html, menú de origen y demás recursos existentes.
 
 ## Créditos
@@ -79,7 +79,7 @@ Nuevo logo de delivery (assets/logo-delivery.png) en splash, acceso, cabecera, f
 
 ## Novedades v6
 
-En el inicio, bajo el encabezado, hay un carrusel «Novedades y promos» con los bocaditos chinos de Chifa Shanghai (nombres, precios y fotos de la bienvenida). Cada tarjeta muestra un % de descuento de ejemplo, el precio original tachado y el precio promo. Esos descuentos son solo de la beta. Se pueden agregar al carrito.
+En el inicio hay una sección «Novedades» con los bocaditos chinos de Chifa Shanghai (nombres, fotos y precios de la carta). Sin descuentos: se muestra el precio actual. **Dónde están los precios:** todos viven en el arreglo `products` al inicio de `app.js` (campo `price`, en soles); el carrito, los totales y el envío (`fee`) salen de ahí. Cada tarjeta, la sección Novedades y la categoría Bocaditos leen ese mismo dato.
 
 ## App look v7
 

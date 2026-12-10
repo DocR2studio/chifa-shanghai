@@ -30,35 +30,4 @@
     var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -5% 0px'});
     document.querySelectorAll('body>.sc .pc,body>.hs .dish,.chef .pc,.imp .it,body>h3').forEach(function(el){var p=el.parentNode,i=[].indexOf.call(p.children,el);el.classList.add('reveal');el.style.setProperty('--d',(Math.min(i,3)*70)+'ms');io.observe(el)});
   }
-
-  /* ===== transición cinematográfica a Shanghai Express ===== */
-  (function(){
-    var CASCO='img/casco-express.jpg?v=2',SND='img/moto-pasada.mp3?v=1',DEST='express/?v=10&from=bienvenida';
-    var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var aud=null,box=null,busy=false,timers=[];
-    function idle(f){(window.requestIdleCallback||function(c){setTimeout(c,1200)})(f,{timeout:4000})}
-    function build(){if(box)return box;box=document.createElement('div');box.id='sx';box.setAttribute('aria-hidden','true');
-      box.innerHTML='<div class="stage"><img alt="" decoding="async" src="'+CASCO+'"><div class="dark"></div><div class="cone"></div><div class="dust"><i></i></div><div class="bloom"></div><div class="spec"></div><div class="visor"><div class="streak"></div></div><div class="vig"></div><div class="grain"></div></div><div class="bk"></div>';
-      document.body.appendChild(box);box.addEventListener('click',skip);return box}
-    idle(function(){try{build();var im=new Image();im.src=CASCO;aud=new Audio(SND);aud.preload='auto';aud.load()}catch(e){}});
-    function clear(){timers.forEach(clearTimeout);timers=[]}
-    function reset(){clear();busy=false;try{if(aud){aud.pause();aud.currentTime=0}}catch(e){}if(box)box.className=''}
-    function t(f,ms){timers.push(setTimeout(f,ms))}
-    function leave(){clear();try{sessionStorage.setItem('sxFrom','1')}catch(e){}location.href=DEST}
-    function skip(){if(!busy)return;clear();try{if(aud)aud.pause()}catch(e){}box.classList.add('quick');setTimeout(leave,170)}
-    function start(e){
-      if(busy){e.preventDefault();return}
-      if(e.metaKey||e.ctrlKey||e.shiftKey||e.button>0)return;
-      e.preventDefault();busy=true;build();
-      if(rm){box.className='rm on';t(leave,420);return}
-      try{if(!aud){aud=new Audio(SND)}aud.currentTime=0;aud.volume=1;var pr=aud.play();if(pr&&pr.catch)pr.catch(function(){})}catch(err){}
-      box.className='on';
-      t(function(){box.classList.add('go')},500);
-      t(function(){box.classList.add('out')},2450);
-      t(leave,3200);
-    }
-    document.querySelectorAll('a[href]').forEach(function(a){var h=a.getAttribute('href')||'';if(/^(\.\/)?express\/?(\?|#|$)/.test(h))a.addEventListener('click',start)});
-    window.addEventListener('pageshow',function(ev){reset()});
-    document.addEventListener('visibilitychange',function(){if(!document.hidden&&box&&!busy)box.className=''});
-  })();
 })();

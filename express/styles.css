@@ -393,12 +393,7 @@ dialog .primary{margin-top:22px}
 .promo-scroller{padding-top:4px}
 .promo-scroller .product{min-width:188px;max-width:188px}
 .promo-card img,.product img[src*="bocaditos"]{object-fit:cover;background:#1a1a14;padding:0}
-.pct{position:absolute;left:10px;top:10px;z-index:2;background:linear-gradient(#d8383f,#a31a22);color:#fff6dc;border:1px solid var(--gold-l);border-radius:20px;padding:4px 8px;font-size:10px;font-weight:800;letter-spacing:.4px;box-shadow:inset 0 1px 0 #ffffff40,0 3px 8px #6b0f1540}
-.promo-price{display:flex;align-items:baseline;gap:8px;margin-top:10px;flex-wrap:wrap}
-.promo-price s{font-size:11px;color:var(--muted);text-decoration:line-through;text-decoration-thickness:1.5px;font-weight:500}
-.promo-price strong{font:800 15px var(--display);color:var(--lacquer-d);margin:0}
 .cart-price{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:12px}
-.cart-price s{color:var(--muted);text-decoration:line-through;font-size:10px}
 .cart-price strong{color:var(--lacquer-d);font-family:var(--display);font-size:14px}
 .cartline img[src*="bocaditos"]{object-fit:cover;padding:0}
 .novedades .sectiontitle{margin-top:10px}

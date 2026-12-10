@@ -1,7 +1,7 @@
 {
  "name": "Shanghai Express",
  "short_name": "Shanghai Express",
- "description": "Delivery local de Abancay (beta de demostración).",
+ "description": "Delivery local de Abancay.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
