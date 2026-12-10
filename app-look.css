@@ -151,7 +151,7 @@ html body #go::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal,.pc img,.dish .em.ph img,.hs-slide img{opacity:1;transform:none}}
 #ver .reveal{opacity:1!important;transform:none!important}
 /* ===== transición cinematográfica Bienvenida -> Shanghai Express (v4) =====
-   Solo transform/opacity en las capas animadas. Tiempos (ms): 0 negro · 500 luz · 1500-2350 reflejo · 2300 entrada al visor · 3100 salida */
+   Solo transform/opacity en las capas animadas. Tiempos (ms): 0 negro · 500 luz + primer RUMM · 1700-2450 reflejo en visor (segundo RUMMM) · 2300 entrada al visor · 3100 salida */
 #sx{--e1:cubic-bezier(.22,.61,.36,1);--e2:cubic-bezier(.65,0,.35,1);--e3:cubic-bezier(.55,.05,.85,.35);position:fixed;inset:0;z-index:100000;background:#000;visibility:hidden;opacity:0;pointer-events:none;overflow:hidden;contain:layout paint}
 #sx.on{visibility:visible;opacity:1;pointer-events:auto;animation:sxIn .5s var(--e2) both}
 @keyframes sxIn{from{opacity:0}to{opacity:1}}
@@ -182,8 +182,8 @@ html body #go::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:
 #sx.go .spec{animation:sxSpec 1.3s .08s var(--e2) both}
 #sx.go .vig{animation:sxFadeIn 1s .05s var(--e1) both}
 #sx.go .grain{animation:sxGrain .7s steps(5) infinite,sxGrainIn 1s .1s ease-out both}
-#sx.go .visor{animation:sxVisor 1.5s 1s linear both}
-#sx.go .streak{animation:sxSweep .95s 1s var(--e2) both}
+#sx.go .visor{animation:sxVisor 1.4s 1.15s linear both}
+#sx.go .streak{animation:sxSweep .9s 1.2s var(--e2) both}
 /* 2300ms: la cámara entra al visor negro */
 #sx.out .stage{animation:sxInto .8s var(--e3) both}
 #sx.out .cone,#sx.out .dust,#sx.out .spec,#sx.out .bloom{animation:sxGone .4s ease-in both}
