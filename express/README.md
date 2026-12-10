@@ -80,3 +80,7 @@ Nuevo logo de delivery (assets/logo-delivery.png) en splash, acceso, cabecera, f
 ## Novedades v6
 
 En el inicio, bajo el encabezado, hay un carrusel «Novedades y promos» con los bocaditos chinos de Chifa Shanghai (nombres, precios y fotos de la bienvenida). Cada tarjeta muestra un % de descuento de ejemplo, el precio original tachado y el precio promo. Esos descuentos son solo de la beta. Se pueden agregar al carrito.
+
+## App look v7
+
+Capa nueva `app-look.css` sobre `styles.css` (no toca la pantalla de ingreso ni el splash). Inicio con carrusel de fotos reales (motorizado con la mochila, bocaditos, carta Shanghai), sección «Lo más pedido», tarjeta del local con foto, cabecera con foto en Locales y Bocaditos, fotos reales de Chaufa con pollo y Tallarín saltado con pollo, barra superior fija con vidrio, insignia del carrito en la barra inferior, transiciones entre pantallas y micro-animaciones. Pollo chijaukay sigue con ilustración (no hay foto real). Cache-busting `?v=7`.
