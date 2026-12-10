@@ -150,3 +150,34 @@ html body #go::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:
 @media (max-width:360px){html body .hi{font-size:1.75rem}.hs-body b{font-size:1.55rem}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal,.pc img,.dish .em.ph img,.hs-slide img{opacity:1;transform:none}}
 #ver .reveal{opacity:1!important;transform:none!important}
+/* ===== transición cinematográfica Bienvenida -> Shanghai Express ===== */
+#sx{position:fixed;inset:0;z-index:100000;background:#000;visibility:hidden;opacity:0;pointer-events:none;overflow:hidden;contain:layout paint}
+#sx.on{visibility:visible;opacity:1;pointer-events:auto;animation:sxIn .4s ease-out both}
+@keyframes sxIn{from{opacity:0}to{opacity:1}}
+#sx .stage{position:absolute;left:50%;top:50%;width:max(100vw,calc(100vh*576/1024));aspect-ratio:576/1024;transform:translate(-50%,-50%) scale(.94);opacity:0;will-change:transform,opacity}
+#sx .stage img{position:absolute;inset:0;width:100%;height:100%;display:block}
+#sx .dark,#sx .cone,#sx .visor,#sx .bk{position:absolute}
+#sx .dark{inset:0;background:#000;opacity:1}
+#sx .cone{left:14%;top:-6%;width:72%;height:62%;background:radial-gradient(60% 100% at 50% 0,rgba(255,255,255,.55),rgba(255,255,255,.16) 45%,rgba(255,255,255,0) 72%);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);mix-blend-mode:screen;opacity:0}
+#sx .visor{left:12%;top:40.2%;width:77%;height:21.6%;overflow:hidden;border-radius:6% 6% 14% 14%/18% 18% 34% 34%;opacity:0}
+#sx .streak{position:absolute;top:-30%;bottom:-30%;left:-45%;width:26%;transform:translateX(0) skewX(-28deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.88) 38%,rgba(255,255,255,.95) 50%,rgba(255,255,255,.7) 62%,rgba(255,255,255,0));filter:blur(1.5px)}
+#sx .streak::after{content:"";position:absolute;top:0;bottom:0;left:150%;width:26%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0))}
+#sx .bk{inset:0;background:#000;opacity:0;pointer-events:none}
+#sx.go .stage{animation:sxStage .35s linear both,sxZoom 2s cubic-bezier(.25,.6,.3,1) both}
+#sx.go .dark{animation:sxFlick .75s linear both}
+#sx.go .cone{animation:sxCone .85s linear both}
+#sx.go .visor{opacity:1;animation:sxVis 1.7s linear both}
+#sx.go .streak{animation:sxSweep .85s .75s cubic-bezier(.45,.05,.3,1) both}
+#sx.out .stage{animation:sxOut .5s cubic-bezier(.5,0,.9,.6) both}
+#sx.out .bk{animation:sxBk .5s ease-in both}
+#sx.quick .bk{animation:sxBk .15s linear both}
+@keyframes sxStage{from{opacity:0}to{opacity:1}}
+@keyframes sxZoom{from{transform:translate(-50%,-50%) scale(.94)}to{transform:translate(-50%,-50%) scale(1.1)}}
+@keyframes sxFlick{0%{opacity:1}8%{opacity:.18}16%{opacity:.9}26%{opacity:.08}38%{opacity:.7}48%{opacity:.04}62%{opacity:.35}80%{opacity:.05}100%{opacity:0}}
+@keyframes sxCone{0%{opacity:0}8%{opacity:.9}16%{opacity:.1}26%{opacity:1}38%{opacity:.25}48%{opacity:1}62%{opacity:.6}100%{opacity:.85}}
+@keyframes sxVis{0%,100%{opacity:0}5%,95%{opacity:1}}
+@keyframes sxSweep{from{transform:translateX(0) skewX(-28deg)}to{transform:translateX(640%) skewX(-28deg)}}
+@keyframes sxOut{from{transform:translate(-50%,-50%) scale(1.1)}to{transform:translate(-50%,-50%) scale(1.55)}}
+@keyframes sxBk{from{opacity:0}to{opacity:1}}
+#sx.rm.on{animation:sxIn .35s ease-out both}
+#sx.rm .stage{display:none}
