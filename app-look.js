@@ -33,12 +33,12 @@
 
   /* ===== transición cinematográfica a Shanghai Express ===== */
   (function(){
-    var CASCO='img/casco-express.jpg?v=1',SND='img/motor-rumm.mp3?v=1',DEST='express/?v=9&from=bienvenida';
+    var CASCO='img/casco-express.jpg?v=2',SND='img/motor-rumm.mp3?v=2',DEST='express/?v=10&from=bienvenida';
     var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
     var aud=null,box=null,busy=false,timers=[];
     function idle(f){(window.requestIdleCallback||function(c){setTimeout(c,1200)})(f,{timeout:4000})}
     function build(){if(box)return box;box=document.createElement('div');box.id='sx';box.setAttribute('aria-hidden','true');
-      box.innerHTML='<div class="stage"><img alt="" decoding="async" src="'+CASCO+'"><div class="dark"></div><div class="cone"></div><div class="visor"><div class="streak"></div></div></div><div class="bk"></div>';
+      box.innerHTML='<div class="stage"><img alt="" decoding="async" src="'+CASCO+'"><div class="dark"></div><div class="cone"></div><div class="dust"><i></i></div><div class="bloom"></div><div class="spec"></div><div class="visor"><div class="streak"></div></div><div class="vig"></div><div class="grain"></div></div><div class="bk"></div>';
       document.body.appendChild(box);box.addEventListener('click',skip);return box}
     idle(function(){try{build();var im=new Image();im.src=CASCO;aud=new Audio(SND);aud.preload='auto';aud.load()}catch(e){}});
     function clear(){timers.forEach(clearTimeout);timers=[]}
@@ -53,9 +53,9 @@
       if(rm){box.className='rm on';t(leave,420);return}
       try{if(!aud){aud=new Audio(SND)}aud.currentTime=0;aud.volume=1;var pr=aud.play();if(pr&&pr.catch)pr.catch(function(){})}catch(err){}
       box.className='on';
-      t(function(){box.classList.add('go')},400);
+      t(function(){box.classList.add('go')},500);
       t(function(){box.classList.add('out')},2300);
-      t(leave,2800);
+      t(leave,3100);
     }
     document.querySelectorAll('a[href]').forEach(function(a){var h=a.getAttribute('href')||'';if(/^(\.\/)?express\/?(\?|#|$)/.test(h))a.addEventListener('click',start)});
     window.addEventListener('pageshow',function(ev){reset()});

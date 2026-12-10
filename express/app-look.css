@@ -150,6 +150,10 @@ body:not(.login-open) .app{padding-bottom:170px}
 #toast{border-radius:999px!important;border:0!important;background:#062e22!important;color:#fff!important;box-shadow:0 10px 24px #0004!important;bottom:calc(160px + env(safe-area-inset-bottom))!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal,.product.has-photo img{opacity:1;transform:none}}
 /* llegada desde la transición de la bienvenida: entra desde negro */
-html.from-bv:after{content:"";position:fixed;inset:0;z-index:99999;background:#000;pointer-events:none;animation:bvIn .8s .1s ease-out both}
+html.from-bv:after{content:"";position:fixed;inset:0;z-index:99999;background:#000;pointer-events:none;animation:bvIn .9s .05s cubic-bezier(.4,0,.2,1) both}
 @keyframes bvIn{from{opacity:1}to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){html.from-bv:after{animation:bvIn .3s ease-out both}}
+/* llegada desde el visor: el splash entra con un ligero zoom-out desde el negro */
+html.from-bv #splash{animation:bvScale 1.2s cubic-bezier(.16,.8,.24,1) both}
+@keyframes bvScale{from{transform:scale(1.12)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){html.from-bv #splash{animation:none}}
