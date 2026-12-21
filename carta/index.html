@@ -1057,6 +1057,6 @@ q.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(){pick(b.d
 document.getElementById('mqDel').onclick=function(){pick('delivery')};
 Promise.resolve(window.chifaPinReady).then(function(){var s=ses();if(s&&s.token){var pl=document.getElementById('mesaPill');if(pl)pl.textContent=s.modalidad==='llevar'?'Delivery':'Mesa '+parseInt(s.mesa||3,10);return;}var prev=null;try{prev=sessionStorage.getItem('chifaModo')}catch(e){}
  if(prev)return setTimeout(function(){pick(prev)},50);q.style.display='flex'})})();</script>
-<link rel="stylesheet" href="carta-moderna.css?v=1">
+<link rel="stylesheet" href="carta-moderna.css?v=2">
 </body>
 </html>

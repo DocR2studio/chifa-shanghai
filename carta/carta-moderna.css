@@ -145,6 +145,6 @@ footer.note .gold{color:var(--m-muted)!important;font-family:var(--m-sans)!impor
 .section.hidden, .nb-sub.hidden{display:none!important}
 
 /* logo completo, sin recorte circular */
-.nb-frame{width:84px!important;height:56px!important;border-radius:8px!important;border:1px solid var(--m-line2);background:#b3121b!important}
-.nb-logo{width:84px!important;height:56px!important;object-fit:cover;border-radius:7px!important}
+.nb-frame{width:100px!important;height:56px!important;border-radius:8px!important;border:1px solid var(--m-line2);background:#b3121b!important;overflow:hidden}
+.nb-logo{width:100%!important;height:100%!important;object-fit:contain!important;border-radius:7px!important}
 .nb-tag{white-space:nowrap!important;letter-spacing:.18em!important}
