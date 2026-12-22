@@ -129,7 +129,7 @@ window.addEventListener('storage',e=>{if(e.key===SESSION_KEY||e.key===null){cons
 
 // ===== Vínculo con motorizadoapp (GPS real del motorizado) =====
 // Servidor motorizadoapp publicado por túnel HTTPS. Si no responde, Express sigue con la simulación.
-const MOTORIZADO_API='https://associated-marriage-dial-jenny.trycloudflare.com';
+const MOTORIZADO_API='https://description-teaching-goes-external.trycloudflare.com';
 let liveLink=null,liveRider=null,liveTrail=null,liveSeen=false;
 function liveFetch(path,opts,ms){const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),ms||6000);return fetch(MOTORIZADO_API+path,Object.assign({signal:ctrl.signal,cache:'no-store'},opts||{})).finally(()=>clearTimeout(t))}
 async function sendOrderToMotorizadoApp(o){try{const r=await liveFetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:(o.items||[]).map(i=>({name:i.name,qty:i.qty,price:i.price})),total:o.total,customerName:o.customerName||'',phone:o.phone||'',address:[o.address,o.reference].filter(Boolean).join(' · '),payment:o.payment,source:'express'})},8000);if(!r.ok)return;const d=await r.json();if(d&&d.ok&&typeof d.id==='string'){o.serverId=d.id;saveOrders()}}catch(e){/* sin servidor: el pedido sigue guardado solo en este dispositivo */}}
