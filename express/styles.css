@@ -397,3 +397,19 @@ dialog .primary{margin-top:22px}
 .cart-price strong{color:var(--lacquer-d);font-family:var(--display);font-size:14px}
 .cartline img[src*="bocaditos"]{object-fit:cover;padding:0}
 .novedades .sectiontitle{margin-top:10px}
+
+/* Seguimiento 100% en tiempo real */
+.assigned-avatar{width:56px;height:56px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;background:linear-gradient(150deg,var(--deep),var(--jade));color:var(--gold-l);border:2px solid var(--gold);box-shadow:0 0 0 3px var(--paper)}
+.assigned-avatar .icon{width:26px;height:26px;stroke-width:1.8}
+.driver-plate{margin:4px 0 0!important}
+.driver-plate span{display:inline-block;background:#f2e5c2;border:1px solid #d9b96a;color:var(--deep);font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;letter-spacing:.3px}
+.driver-actions a{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;color:#fff6dc;padding:11px;font-size:12px;font-weight:700;border-radius:14px;text-decoration:none;background:linear-gradient(#0d5c45,#073d2e);box-shadow:inset 0 1px 0 #ffffff40,0 3px 0 #04251c}
+.driver-actions a.btn-call{background:linear-gradient(#d8383f,#a31a22);box-shadow:inset 0 1px 0 #ffffff50,0 3px 0 #6b0f15}
+.driver-actions a:active{transform:translateY(2px);box-shadow:none}
+.tracking-driver .driver-actions a{padding:10px;font-size:12px}
+.tracking-sub{font-size:12px;color:var(--deep);font-weight:600;margin:4px 0 2px!important}
+.step small{display:block;font-size:9px;font-weight:600;color:var(--muted);margin-top:3px;min-height:12px}
+.step.done small{color:var(--jade)}
+.livepill.done:before{background:#d9a93a;box-shadow:0 0 0 3px #d9a93a33;animation:none}
+.livepill.waiting:before{background:#f59e0b;box-shadow:0 0 0 3px #f59e0b33}
+.eta-sub{font-size:12px;color:var(--deep);font-weight:700;margin-top:2px}

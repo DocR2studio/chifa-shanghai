@@ -35,120 +35,339 @@ const products=[
 {id:'wantan',name:'Wantán frito especial x6',unit:'6 x S/ 12.00 · relleno de chancho y pollo',price:12,cat:'Bocaditos',photo:'assets/bocaditos/wantan-frito.jpg?v=6',real:true},
 {id:'wantan-12',name:'Wantán frito especial x12',unit:'12 x S/ 22.00 · relleno de chancho y pollo',price:22,cat:'Bocaditos',photo:'assets/bocaditos/wantan-frito.jpg?v=6',real:true}
 ];
-let cart={},page='home',category='',query='',address='',order=null,map=null,rider=null,timer=null;
+const MOTORIZADO_API='https://shanghai-motorizadoapp.onrender.com';
+const CHIFA_COORDS=[-13.6349,-72.8803];
+const STEP_INDEX={accepted:0,en_route:1,arrived:2,completed:3};
+const STEP_LABELS={pendiente:'Buscando motorizado',accepted:'Aceptado',en_route:'En camino',arrived:'En el destino',completed:'Entregado'};
+let cart={},page='home',category='',query='',address='',order=null,map=null,rider=null,liveTrail=null,liveLink=null,liveData=null,sliderTimer=null,submittingOrder=false;
 const fee=4, main=$('#main');
-// Cart is in memory. Local identity and own order history are stored locally; no server requests contain checkout data.
+
 const totals=()=>({qty:Object.values(cart).reduce((a,b)=>a+b,0),subtotal:products.reduce((a,p)=>a+p.price*(cart[p.id]||0),0)});
-function toast(text){$('#toast').textContent=text;$('#toast').classList.add('show');clearTimeout(toast.timeout);toast.timeout=setTimeout(()=>$('#toast').classList.remove('show'),1800)}
+function toast(text){$('#toast').textContent=text;$('#toast').classList.add('show');clearTimeout(toast.timeout);toast.timeout=setTimeout(()=>$('#toast').classList.remove('show'),2000)}
 function add(id,delta=1){cart[id]=Math.max(0,(cart[id]||0)+delta);if(!cart[id])delete cart[id];if(page==='cart')render();else{dock();nav()}if(delta>0){toast('Agregado a tu carrito');bump(id);try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}}}
 function bump(id){document.querySelectorAll(`[data-add="${CSS.escape(id)}"]`).forEach(b=>{b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')});const n=$('.navbadge'),d=$('.dock');[n,d].forEach(el=>{if(el){el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump')}})}
-function dock(){const t=totals();$('#cartDock').innerHTML=t.qty&&!['login','cart','checkout','tracking','chat','call'].includes(page)?`<button class="dock" data-go="cart"><span class="count">${t.qty}</span><span>Ver mi carrito</span><strong>${money(t.subtotal)}</strong></button>`:''}
-function nav(){ $('#nav').innerHTML=[['home','home','Inicio'],['categories','store','Explorar'],['cart','bag','Carrito'],['tracking','bike','Mis pedidos']].map(([p,i,label])=>`<button data-go="${p}" class="${page===p||(p==='categories'&&page==='category')?'active':''}"><span class="navicon">${icon(i)}${p==='cart'&&totals().qty?`<b class="navbadge">${totals().qty}</b>`:''}</span><span>${label}</span></button>`).join('')+'<i class="navglow" aria-hidden="true"></i>'}
+function dock(){const t=totals();$('#cartDock').innerHTML=t.qty&&!['login','cart','checkout','tracking'].includes(page)?`<button class="dock" data-go="cart"><span class="count">${t.qty}</span><span>Ver mi carrito</span><strong>${money(t.subtotal)}</strong></button>`:''}
+function nav(){$('#nav').innerHTML=[['home','home','Inicio'],['categories','store','Explorar'],['cart','bag','Carrito'],['tracking','bike','Mis pedidos']].map(([p,i,label])=>`<button data-go="${p}" class="${page===p||(p==='categories'&&page==='category')?'active':''}"><span class="navicon">${icon(i)}${p==='cart'&&totals().qty?`<b class="navbadge">${totals().qty}</b>`:''}</span><span>${label}</span></button>`).join('')+'<i class="navglow" aria-hidden="true"></i>'}
 function head(title,back='home'){return `<div class="pagehead"><button class="back" data-go="${back}" aria-label="Volver">${icon('arrow')}</button><h1>${title}</h1></div>`}
 function productSrc(p){return p.photo||`assets/${p.art}.svg`}
 function productAlt(p){return `${p.photo?'Foto':'Ilustración'} de ${esc(p.name)}`}
 function priceHTML(p){return `<strong>${money(p.price)}</strong>`}
-function card(p){return `<article class="product${p.cat==='Bocaditos'?' promo-card':''}${p.photo?' has-photo':''}"><img src="${productSrc(p)}" alt="${productAlt(p)}" loading="lazy" decoding="async"><button class="add" data-add="${p.id}" aria-label="Agregar ${esc(p.name)}">+</button><div class="info"><small>${p.real?'Chifa Shanghai':'Mercado de ejemplo'}</small><h3>${p.name}</h3><small>${(u=>u[0]==='Chifa Shanghai'?(u[1]?u[1][0].toUpperCase()+u[1].slice(1):''):u[0])(p.unit.split(' · '))}</small>${priceHTML(p)}</div></article>`}
+function card(p){return `<article class="product${p.cat==='Bocaditos'?' promo-card':''}${p.photo?' has-photo':''}"><img src="${productSrc(p)}" alt="${productAlt(p)}" loading="lazy" decoding="async"><button class="add" data-add="${p.id}" aria-label="Agregar ${esc(p.name)}">+</button><div class="info"><small>${p.real?'Chifa Shanghai':'Mercado local'}</small><h3>${p.name}</h3><small>${(u=>u[0]==='Chifa Shanghai'?(u[1]?u[1][0].toUpperCase()+u[1].slice(1):''):u[0])(p.unit.split(' · '))}</small>${priceHTML(p)}</div></article>`}
 function novedades(){const items=products.filter(p=>p.cat==='Bocaditos');return `<div class="novedades"><div class="sectiontitle"><h2>Novedades</h2></div><p class="promo-lead">Bocaditos chinos de Chifa Shanghai, recién salidos de la cocina.</p><div class="scroller promo-scroller">${items.map(card).join('')}</div><p class="eventos">Bocaditos por cientos para eventos: <a href="tel:+51959688688">959 688 688</a></p></div>`}
 
 function slider(){const slides=[
 ['assets/hero/rider.jpg?v=7','De aquí, para ti','Lo bueno de Abancay, a tu puerta.','Tu mercado y tus locales favoritos, en un solo lugar.','Pedir de Chifa Shanghai','data-cat="Locales"'],
 ['assets/hero/bocaditos.jpg?v=7','Novedades','Bocaditos chinos recién hechos','Wantán, siu mai, min pao, tequeños y más, directo de la cocina.','Ver bocaditos','data-cat="Bocaditos"'],
 ['assets/hero/carta-shanghai.jpg?v=7','La carta de siempre','Chifa Shanghai en tu celular.','Los platos de siempre, con delivery a tu puerta en Abancay.','Explorar la carta','data-cat="Locales"']];
-return `<div class="slider" id="slider" aria-roledescription="carrusel"><div class="slides">${slides.map(([img,eb,h,pp,cta,attr],i)=>`<article class="slide" aria-label="${i+1} de ${slides.length}"><img src="${img}" alt="" ${i?'loading="lazy"':'fetchpriority="high"'} decoding="async"><div class="slide-body"><span class="eyebrow">${eb}</span><h1>${h}</h1><p>${pp}</p><button class="slide-cta" ${attr}>${cta} <span aria-hidden="true">→</span></button></div></article>`).join('')}</div><div class="dots">${slides.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div></div>`}
-let sliderTimer=null;
+return `<div class="slider" id="slider"><div class="slides">${slides.map(([img,k,t,p,cta,a],i)=>`<article class="slide"><img src="${img}" alt="" ${i?'loading="lazy"':''} decoding="async"><span>${k}</span><h2>${t}</h2><p>${p}</p><button class="cta" ${a}>${cta} →</button></article>`).join('')}</div><div class="dots" aria-hidden="true">${slides.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div></div>`}
 function initSlider(){clearInterval(sliderTimer);const el=$('#slider .slides');if(!el)return;const dots=[...document.querySelectorAll('#slider .dots i')];let idx=0,hold=false;const sync=()=>{idx=Math.round(el.scrollLeft/el.clientWidth);dots.forEach((d,i)=>d.classList.toggle('on',i===idx))};el.addEventListener('scroll',()=>{clearTimeout(el._t);el._t=setTimeout(sync,60)},{passive:true});['touchstart','pointerdown'].forEach(ev=>el.addEventListener(ev,()=>{hold=true},{passive:true}));['touchend','pointerup'].forEach(ev=>el.addEventListener(ev,()=>{setTimeout(()=>hold=false,3500)},{passive:true}));if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;sliderTimer=setInterval(()=>{if(hold||document.hidden||!el.isConnected){if(!el.isConnected)clearInterval(sliderTimer);return}const n=(idx+1)%dots.length;el.scrollTo({left:n*el.clientWidth,behavior:'smooth'})},4800)}
 function revealCards(){const items=document.querySelectorAll('main .product,main .localcard,main .cat,main .sectiontitle');if(!('IntersectionObserver' in window)){return}const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -6% 0px'});items.forEach((el,i)=>{el.classList.add('reveal');el.style.setProperty('--d',`${Math.min(i%6,5)*55}ms`);io.observe(el)})}
 document.addEventListener('load',e=>{const t=e.target;if(t.tagName==='IMG')t.classList.add('ld')},true);document.addEventListener('error',e=>{const t=e.target;if(t.tagName==='IMG')t.classList.add('ld')},true);
 function imgFade(){document.querySelectorAll('main .product.has-photo img:not(.ld)').forEach(i=>{if(i.complete&&i.naturalWidth)i.classList.add('ld');else{i.addEventListener('load',()=>i.classList.add('ld'),{once:true});i.addEventListener('error',()=>i.classList.add('ld'),{once:true})}})}
 function tiles(){return `<div class="categories">${categories.map((c,i)=>`<button class="cat" data-cat="${c}"><span class="tile">${i===3?`<img class="tile-logo" src="assets/logo-shanghai.jpg" alt="">`:`<img src="assets/${['manzana','zanahoria','milk'][i]}.svg" alt="">`}</span>${c}</button>`).join('')}</div>`}
-function storecard(){return `<button class="localcard" data-cat="Locales"><div class="storebanner photo"><img class="storebg" src="assets/hero/carta-shanghai.jpg?v=7" alt="" loading="lazy" decoding="async"><img class="storelogo" src="assets/logo-shanghai.jpg" alt="Chifa Shanghai"><span class="storebadge">Carta oficial</span></div><div class="storeinfo"><strong>Chifa Shanghai</strong><p>El sabor de siempre, ahora más cerca.</p><p>${icon('clock')} 25–40 min de ejemplo · Abancay</p></div></button>`}
+function storecard(){return `<button class="localcard" data-cat="Locales"><div class="storebanner photo"><img class="storebg" src="assets/hero/carta-shanghai.jpg?v=7" alt="" loading="lazy" decoding="async"><img class="storelogo" src="assets/logo-shanghai.jpg" alt="Chifa Shanghai"><span class="storebadge">Carta oficial</span></div><div class="storeinfo"><strong>Chifa Shanghai</strong><p>El sabor de siempre, ahora más cerca.</p><p>${icon('clock')} Delivery en vivo · Abancay</p></div></button>`}
 function search(){return `<label class="search" style="margin:0">${icon('search')}<input id="search" aria-label="Buscar productos o locales" type="search" placeholder="¿Qué necesitas hoy?" value="${esc(query)}"></label>`}
-function home(){return `<section>${sessionBar()}<div class="brand"><div class="wordmark">shanghai<span>EXPRESS</span></div><small>Tu ciudad.<br>En la puerta de casa.</small></div>${search()}<div id="results"></div><div id="homeContent">${slider()}${novedades()}<div class="sectiontitle"><h2>¿Qué se te antoja?</h2></div>${tiles()}<div class="sectiontitle"><h2>Lo más pedido</h2><button data-cat="Locales">Ver carta →</button></div><div class="scroller">${products.filter(p=>p.cat==='Locales').map(card).join('')}</div><div class="sectiontitle"><h2>De tu barrio</h2><button data-cat="Locales">Ver locales →</button></div><div class="scroller">${storecard()}<div class="localcard soon"><span class="eyebrow">MUY PRONTO</span><h3>Más negocios,<br>más Abancay.</h3><small>Nuevos aliados por descubrir</small></div></div><div class="sectiontitle"><h2>Fresco para tu día</h2><button data-cat="Frutas">Ver todo →</button></div><div class="scroller">${products.slice(0,4).map(card).join('')}</div><p class="sample">Precios de ejemplo en mercado y reparto. Imágenes ilustrativas.</p><p class="footer-note">SHANGHAI EXPRESS<br>Delivery local en Abancay.</p></div></section>`}
-function categoryPage(){const c=category||'Frutas';return `${head(c)}<section>${c==='Locales'||c==='Bocaditos'?`<div class="catbanner"><img src="assets/hero/${c==='Locales'?'rider':'bocaditos'}.jpg?v=7" alt="" decoding="async"><div><span class="eyebrow">${c==='Locales'?'Carta · Chifa Shanghai':'Novedades'}</span><strong>${c==='Locales'?'Del wok a tu puerta':'Bocaditos chinos'}</strong></div></div>`:''}<p class="pageintro">${c==='Locales'?'Los sabores y negocios de nuestra ciudad.':c==='Bocaditos'?'Bocaditos chinos de Chifa Shanghai, recién salidos de la cocina.':'Fresco, cercano y seleccionado para ti.'}</p><div class="chips">${categories.map(x=>`<button class="chip ${x===c?'active':''}" data-cat="${x}">${x}</button>`).join('')}</div>${c==='Locales'?storecard():''}<div class="sectiontitle"><h2>${c==='Locales'?'De la carta Shanghai':'Seleccionados para ti'}</h2></div><div class="products">${products.filter(p=>p.cat===c).map(card).join('')}</div><p class="sample">${c==='Locales'?'Precios de la carta digital; disponibilidad y delivery no confirmados.':c==='Bocaditos'?'<span class="eventos">Bocaditos por cientos para eventos: <a href="tel:+51959688688">959 688 688</a></span>':'Productos y precios de ejemplo. No es inventario real.'}</p>${c==='Locales'?'<p><a href="https://docr2studio.github.io/chifa-shanghai/carta/" target="_blank" rel="noopener" style="color:var(--red);font-size:12px">Ver carta digital completa →</a></p>':''}</section>`}
-function totalBlock(){const t=totals();return `<div class="totals"><div><span>Productos (${t.qty})</span><span>${money(t.subtotal)}</span></div><div><span>Envío de ejemplo</span><span>${money(fee)}</span></div><div class="grand"><span>Total</span><span>${money(t.subtotal+fee)}</span></div></div>`}
-function cartPage(){const t=totals();return `${head('Tu carrito')}<section>${!t.qty?`<div class="empty">${icon('bag')}<h2>Un antojo es un buen comienzo</h2><p>Encuentra algo rico para tu día.</p><button class="primary" data-go="home">Explorar productos</button></div>`:`<p class="pageintro">Una canasta, muchas cosas buenas.</p>${products.filter(p=>cart[p.id]).map(p=>`<article class="cartline"><img src="${productSrc(p)}" alt="${productAlt(p)}"><div class="detail"><h3>${p.name}</h3><small>${p.unit}</small><div class="quantity"><button data-minus="${p.id}" aria-label="Quitar una unidad de ${p.name}">−</button><span>${cart[p.id]}</span><button data-add="${p.id}" aria-label="Agregar una unidad de ${p.name}">+</button></div></div><span class="cart-price"><strong>${money(p.price*cart[p.id])}</strong></span></article>`).join('')}${totalBlock()}<button class="primary" data-go="checkout">Continuar con mi pedido →</button><p class="notice">Tu pedido se guarda solo en este dispositivo; por ahora no se envía al local ni se realiza ningún cobro.</p>`}</section>`}
-function checkout(){return `${head('Últimos detalles')}<section><p class="pageintro">Completa tus datos para recibir tu pedido en Abancay.</p><p class="notice">Tu pedido queda guardado solo en este dispositivo. Por ahora no se envía al local ni se realiza ningún cobro; no hagas transferencias Yape.</p><form id="checkoutForm"><label>Nombre<input name="name" placeholder="Tu nombre" required maxlength="80" autocomplete="off"></label><label>Celular<input name="phone" type="tel" inputmode="numeric" pattern="9[0-9]{8}" title="9 dígitos, empezando por 9" placeholder="Ej. 999999999" required maxlength="9" autocomplete="off"></label><label>Dirección en Abancay<input name="address" value="${esc(address)}" placeholder="Ej. Av. Arenas 123" required maxlength="160" autocomplete="off"></label><label>Referencia <span style="font-weight:400;color:var(--muted)">(opcional)</span><input name="reference" placeholder="Ej. Puerta azul, primer piso" maxlength="200" autocomplete="off"></label><fieldset><legend>¿Cómo pagarías?</legend><label class="payment"><input type="radio" name="payment" value="Efectivo" checked>Efectivo<small>Al recibir</small></label><label class="payment"><input type="radio" name="payment" value="Yape">Yape<small>Sin cobro en línea</small></label></fieldset>${totalBlock()}<button class="primary" type="submit">Solicitar pedido · ${money(totals().subtotal+fee)}</button></form></section>`}
+function home(){return `<section>${sessionBar()}<div class="brand"><div class="wordmark">shanghai<span>EXPRESS</span></div><small>Tu ciudad.<br>En la puerta de casa.</small></div>${search()}<div id="results"></div><div id="homeContent">${slider()}${novedades()}<div class="sectiontitle"><h2>¿Qué se te antoja?</h2></div>${tiles()}<div class="sectiontitle"><h2>Lo más pedido</h2><button data-cat="Locales">Ver carta →</button></div><div class="scroller">${products.filter(p=>p.cat==='Locales').map(card).join('')}</div><div class="sectiontitle"><h2>De tu barrio</h2><button data-cat="Locales">Ver locales →</button></div><div class="scroller">${storecard()}<div class="localcard soon"><span class="eyebrow">MUY PRONTO</span><h3>Más negocios,<br>más Abancay.</h3><small>Nuevos aliados por descubrir</small></div></div><div class="sectiontitle"><h2>Fresco para tu día</h2><button data-cat="Frutas">Ver todo →</button></div><div class="scroller">${products.slice(0,4).map(card).join('')}</div><p class="footer-note">SHANGHAI EXPRESS<br>Delivery local en Abancay.</p></div></section>`}
+function categoryPage(){const c=category||'Frutas';return `${head(c)}<section>${c==='Locales'||c==='Bocaditos'?`<div class="catbanner"><img src="assets/hero/${c==='Locales'?'rider':'bocaditos'}.jpg?v=7" alt="" decoding="async"><div><span class="eyebrow">${c==='Locales'?'Carta · Chifa Shanghai':'Novedades'}</span><strong>${c==='Locales'?'Del wok a tu puerta':'Bocaditos chinos'}</strong></div></div>`:''}<p class="pageintro">${c==='Locales'?'Los sabores y negocios de nuestra ciudad.':c==='Bocaditos'?'Bocaditos chinos de Chifa Shanghai, recién salidos de la cocina.':'Fresco, cercano y seleccionado para ti.'}</p><div class="chips">${categories.map(x=>`<button class="chip ${x===c?'active':''}" data-cat="${x}">${x}</button>`).join('')}</div>${c==='Locales'?storecard():''}<div class="sectiontitle"><h2>${c==='Locales'?'De la carta Shanghai':'Seleccionados para ti'}</h2></div><div class="products">${products.filter(p=>p.cat===c).map(card).join('')}</div>${c==='Bocaditos'?'<p class="sample"><span class="eventos">Bocaditos por cientos para eventos: <a href="tel:+51959688688">959 688 688</a></span></p>':''}${c==='Locales'?'<p><a href="https://docr2studio.github.io/chifa-shanghai/carta/" target="_blank" rel="noopener" style="color:var(--red);font-size:12px">Ver carta digital completa →</a></p>':''}</section>`}
+function totalBlock(){const t=totals();return `<div class="totals"><div><span>Productos (${t.qty})</span><span>${money(t.subtotal)}</span></div><div><span>Delivery</span><span>${money(fee)}</span></div><div class="grand"><span>Total</span><span>${money(t.subtotal+fee)}</span></div></div>`}
+function cartPage(){const t=totals();return `${head('Tu carrito')}<section>${!t.qty?`<div class="empty">${icon('bag')}<h2>Un antojo es un buen comienzo</h2><p>Encuentra algo rico para tu día.</p><button class="primary" data-go="home">Explorar productos</button></div>`:`<p class="pageintro">Una canasta, muchas cosas buenas.</p>${products.filter(p=>cart[p.id]).map(p=>`<article class="cartline"><img src="${productSrc(p)}" alt="${productAlt(p)}"><div class="detail"><h3>${p.name}</h3><small>${p.unit}</small><div class="quantity"><button data-minus="${p.id}" aria-label="Quitar una unidad de ${p.name}">−</button><span>${cart[p.id]}</span><button data-add="${p.id}" aria-label="Agregar una unidad de ${p.name}">+</button></div></div><span class="cart-price"><strong>${money(p.price*cart[p.id])}</strong></span></article>`).join('')}${totalBlock()}<button class="primary" data-go="checkout">Continuar con mi pedido →</button>`}</section>`}
+function checkout(){return `${head('Últimos detalles')}<section><p class="pageintro">Completa tus datos para enviar tu pedido en vivo a Chifa Shanghai.</p><form id="checkoutForm"><label>Nombre<input name="name" placeholder="Tu nombre" required maxlength="80" autocomplete="off"></label><label>Celular<input name="phone" type="tel" inputmode="numeric" pattern="9[0-9]{8}" title="9 dígitos, empezando por 9" placeholder="Ej. 999999999" required maxlength="9" autocomplete="off" value="${esc(session?.phone||'')}"></label><label>Dirección en Abancay<input name="address" value="${esc(address)}" placeholder="Ej. Av. Arenas 123" required maxlength="160" autocomplete="off"></label><label>Referencia <span style="font-weight:400;color:var(--muted)">(opcional)</span><input name="reference" placeholder="Ej. Puerta azul, primer piso" maxlength="200" autocomplete="off"></label><fieldset><legend>¿Cómo pagarás?</legend><label class="payment"><input type="radio" name="payment" value="Efectivo" checked>Efectivo<small>Al recibir</small></label><label class="payment"><input type="radio" name="payment" value="Yape">Yape<small>Al entregar</small></label></fieldset>${totalBlock()}<button class="primary" type="submit" ${submittingOrder?'disabled':''}>${submittingOrder?'Enviando pedido…':`Solicitar pedido · ${money(totals().subtotal+fee)}`}</button></form></section>`}
 function searchResults(){setTimeout(imgFade,0);const q=query.trim().toLocaleLowerCase('es');$('#homeContent').hidden=!!q;$('#results').innerHTML=q?`<div class="sectiontitle"><h2>Resultados</h2></div>${'chifa shanghai'.includes(q)?storecard():''}<div class="products" style="margin-top:15px">${products.filter(p=>(p.name+' '+p.cat+' '+p.unit).toLocaleLowerCase('es').includes(q)).map(card).join('')||'<p class="noresults">No encontramos ese producto. Prueba con “palta”, “leche” o “chaufa”.</p>'}</div>`:''}
-// SINGLE RIDER POSITION SOURCE: replace this provider with authenticated GPS from
-// the rider app later. UI/map consume only this function. No actual GPS is read.
-// Hand-made illustrative route, NOT turn-by-turn/navigation-grade road geometry.
-const ROUTE=[[-13.6339,-72.8814],[-13.6344,-72.8817],[-13.635,-72.8820],[-13.6355,-72.8811],[-13.636,-72.8801],[-13.6364,-72.8792],[-13.6358,-72.8788],[-13.6351,-72.8783]];
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.action)handleAction(b.dataset.action);else if(b.dataset.order){const selected=orders.find(o=>o.id===b.dataset.order&&o.owner===session?.id);if(selected){order=selected;go('tracking')}}else if(b.dataset.go)go(b.dataset.go);else if(b.dataset.cat){category=b.dataset.cat;go('category')}else if(b.dataset.add)add(b.dataset.add);else if(b.dataset.minus)add(b.dataset.minus,-1)});
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.action)handleAction(b.dataset.action);else if(b.dataset.order){const selected=orders.find(o=>o.id===b.dataset.order&&o.owner===session?.id);if(selected){order=selected;liveData=order.lastLive||null;go('tracking')}}else if(b.dataset.go)go(b.dataset.go);else if(b.dataset.cat){category=b.dataset.cat;go('category')}else if(b.dataset.add)add(b.dataset.add);else if(b.dataset.minus)add(b.dataset.minus,-1)});
 $('#address').onclick=()=>{$('#addressInput').value=address;$('#addressDialog').showModal()};$('#addressDialog').addEventListener('close',()=>{if($('#addressDialog').returnValue==='save'){address=$('#addressInput').value.trim();$('#addressText').textContent=address||'Elige tu dirección'}});document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
-// Local identity, NOT authentication. Never use this client-only identity for real orders.
-// Keys are scoped to one local phone/guest profile. There is no API, SMS or server account.
+
 const SESSION_KEY='shanghai-express:session:v2', GUEST_KEY='shanghai-express:guest:v2';
-const ASSIGN_DELAY=7000, TRIP_DURATION=120000;
-const DRIVER={id:'carlos',name:'Carlos Huamán',short:'Carlos',vehicle:'Moto urbana · roja',plate:'',rating:'4.9',photo:'assets/rider-carlos.svg?v=6'};
-let session=null,orders=[],pendingPhone='',codeSent=false,loginError='',storageAvailable=true,trackedPhase='';
+let session=null,orders=[],pendingPhone='',codeSent=false,loginError='',storageAvailable=true;
 function readLocal(key,fallback){try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):fallback}catch(e){storageAvailable=false;return fallback}}
 function writeLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch(e){storageAvailable=false;return false}}
 function uniqueId(){return window.crypto?.randomUUID?.()||`${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`}
 function sessionValid(s){return s&&((s.kind==='phone'&&/^9\d{8}$/.test(s.phone)&&s.id===`phone-${s.phone}`)||(s.kind==='guest'&&typeof s.id==='string'&&/^guest-[a-z0-9-]+$/i.test(s.id)))}
 function ordersKey(){return `shanghai-express:orders:v2:${session.id}`}
-function loadOwnOrders(){if(!session){orders=[];order=null;return}const saved=readLocal(ordersKey(),[]);orders=Array.isArray(saved)?saved.filter(o=>o&&o.owner===session.id&&typeof o.id==='string'&&Number.isFinite(o.requestedAt)&&typeof o.address==='string'&&Number.isFinite(o.total)).slice(0,30).map(o=>({...o,messages:Array.isArray(o.messages)?o.messages.filter(m=>m&&typeof m.text==='string'&&typeof m.id==='string').slice(-100):[],pendingReplies:Array.isArray(o.pendingReplies)?o.pendingReplies.filter(r=>r&&Number.isFinite(r.due)&&typeof r.text==='string'):[]})):[];order=orders[0]||null;if(order){address=order.address;$('#addressText').textContent=address}}
+function loadOwnOrders(){if(!session){orders=[];order=null;liveData=null;return}const saved=readLocal(ordersKey(),[]);orders=Array.isArray(saved)?saved.filter(o=>o&&o.owner===session.id&&typeof o.id==='string'&&Number.isFinite(o.requestedAt)&&typeof o.address==='string'&&Number.isFinite(o.total)).slice(0,30):[];order=orders[0]||null;liveData=order?.lastLive||null;if(order){address=order.address;$('#addressText').textContent=address}}
 function saveOrders(){if(!session)return;orders=orders.filter(o=>o.owner===session.id).slice(0,30);writeLocal(ordersKey(),orders)}
 function enterApp(next){session=next;writeLocal(SESSION_KEY,session);cart={};address='';$('#addressText').textContent='Elige tu dirección';loadOwnOrders();pendingPhone='';codeSent=false;loginError='';go('home')}
 function skipLogin(){let guest=readLocal(GUEST_KEY,null);if(typeof guest!=='string'||!/^guest-[a-z0-9-]+$/i.test(guest)){guest=`guest-${uniqueId()}`;writeLocal(GUEST_KEY,guest)}enterApp({kind:'guest',id:guest,skipped:true})}
-function switchSession(){session=null;order=null;orders=[];cart={};address='';pendingPhone='';codeSent=false;loginError='';writeLocal(SESSION_KEY,null);$('#addressText').textContent='Elige tu dirección';go('login')}
-function loginScreen(){return `<section class="login-screen"><div class="login-hero"><div class="login-logo"><img src="assets/logo-delivery.png?v=6" alt="Shanghai Express Delivery"></div><span class="eyebrow">Tu ciudad, más cerca</span><h1>${codeSent?'Un paso más.<br>Ya casi estás.':'Hola, qué bueno<br>tenerte por aquí.'}</h1><p class="login-intro">${codeSent?`Código para +51 ${esc(pendingPhone)}. No se envía ningún SMS.`:'Ingresa con tu celular o explora sin registrarte. Tu próximo antojo está cerca.'}</p></div><div class="login-sheet"><form id="loginForm">${!codeSent?`<label for="loginPhone">Tu número de celular</label><div class="phone-field"><span>PE <b>+51</b></span><input id="loginPhone" name="phone" type="tel" inputmode="numeric" autocomplete="off" maxlength="9" minlength="9" pattern="9[0-9]{8}" placeholder="999 999 999" aria-describedby="loginHint" required value="${esc(pendingPhone)}"></div><p class="fieldhint" id="loginHint">Perú · 9 dígitos, empezando por 9.</p>`:`<label for="loginCode">Código de 6 dígitos<input id="loginCode" name="code" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required aria-describedby="loginHint"></label><p class="fieldhint" id="loginHint">Para probar, escribe <strong>123456</strong>.</p>`}<p class="formerror" role="alert">${esc(loginError)}</p><button class="primary" type="submit">${codeSent?'Ingresar a Shanghai Express':'Enviar código'}</button></form>${codeSent?'<button class="text" data-action="change-phone">Cambiar número</button>':''}<button class="skip-login" data-action="skip-login">Omitir <span>Explorar sin registrarme →</span></button><p class="login-privacy">Acceso sin verificación real. El celular y tus pedidos quedan solo en este navegador. No compartas este dispositivo si necesitas privacidad.</p>${!storageAvailable?'<p class="notice">El almacenamiento local no está disponible. Esta sesión solo durará mientras la pestaña esté abierta.</p>':''}</div></section>`}
-function handleLogin(e){e.preventDefault();const f=new FormData(e.currentTarget);if(!codeSent){const value=String(f.get('phone')||'').trim();if(!/^9\d{8}$/.test(value)){loginError='Escribe un celular peruano de 9 dígitos.';render();return}pendingPhone=value;codeSent=true;loginError='';render();$('#loginCode')?.focus()}else{if(String(f.get('code'))!=='123456'){loginError='El código de prueba es 123456. Inténtalo otra vez.';render();return}enterApp({kind:'phone',id:`phone-${pendingPhone}`,phone:pendingPhone,skipped:false})}}
+function switchSession(){session=null;order=null;liveData=null;orders=[];cart={};address='';pendingPhone='';codeSent=false;loginError='';writeLocal(SESSION_KEY,null);$('#addressText').textContent='Elige tu dirección';go('login')}
+function loginScreen(){return `<section class="login-screen"><div class="login-hero"><div class="login-logo"><img src="assets/logo-delivery.png?v=6" alt="Shanghai Express Delivery"></div><span class="eyebrow">Tu ciudad, más cerca</span><h1>${codeSent?'Un paso más.<br>Ya casi estás.':'Hola, qué bueno<br>tenerte por aquí.'}</h1><p class="login-intro">${codeSent?`Código para +51 ${esc(pendingPhone)}.`:'Ingresa con tu celular o explora sin registrarte. Tu próximo antojo está cerca.'}</p></div><div class="login-sheet"><form id="loginForm">${!codeSent?`<label for="loginPhone">Tu número de celular</label><div class="phone-field"><span>PE <b>+51</b></span><input id="loginPhone" name="phone" type="tel" inputmode="numeric" autocomplete="off" maxlength="9" minlength="9" pattern="9[0-9]{8}" placeholder="999 999 999" aria-describedby="loginHint" required value="${esc(pendingPhone)}"></div><p class="fieldhint" id="loginHint">Perú · 9 dígitos, empezando por 9.</p>`:`<label for="loginCode">Código de 6 dígitos<input id="loginCode" name="code" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required aria-describedby="loginHint"></label><p class="fieldhint" id="loginHint">Escribe <strong>123456</strong> para continuar.</p>`}<p class="formerror" role="alert">${esc(loginError)}</p><button class="primary" type="submit">${codeSent?'Ingresar a Shanghai Express':'Continuar'}</button></form>${codeSent?'<button class="text" data-action="change-phone">Cambiar número</button>':''}<button class="skip-login" data-action="skip-login">Omitir <span>Explorar sin registrarme →</span></button>${!storageAvailable?'<p class="notice">El almacenamiento local no está disponible. Esta sesión solo durará mientras la pestaña esté abierta.</p>':''}</div></section>`}
+function handleLogin(e){e.preventDefault();const f=new FormData(e.currentTarget);if(!codeSent){const value=String(f.get('phone')||'').trim();if(!/^9\d{8}$/.test(value)){loginError='Escribe un celular peruano de 9 dígitos.';render();return}pendingPhone=value;codeSent=true;loginError='';render();$('#loginCode')?.focus()}else{if(String(f.get('code'))!=='123456'){loginError='Código incorrecto. Escribe 123456 para continuar.';render();return}enterApp({kind:'phone',id:`phone-${pendingPhone}`,phone:pendingPhone,skipped:false})}}
 function sessionBar(){return `<div class="sessionbar"><span>${session?.kind==='phone'?`Sesión · +51 ••••••${esc(session.phone.slice(-3))}`:'Explorando como invitado'}</span><button class="text" data-action="switch-session">Cambiar</button></div>`}
-function orderStage(o=order){if(!o)return 'none';const elapsed=Date.now()-o.requestedAt;if(elapsed<ASSIGN_DELAY)return 'waiting';const trip=elapsed-ASSIGN_DELAY;return trip<10000?'accepted':trip<95000?'route':trip<TRIP_DURATION?'near':'delivered'}
-function initialMessages(){return [{id:'hello',side:'rider',text:'Hola, soy Carlos, tu motorizado. Ya tomé tu pedido.',at:Date.now()}]}
-function syncOrder(){if(!order||order.owner!==session?.id)return;let dirty=false;const stage=orderStage();if(stage!=='waiting'){if(!order.messages?.some(m=>m.id==='hello')){order.messages=[...(order.messages||[]),...initialMessages()];dirty=true}if(['route','near','delivered'].includes(stage)&&!order.messages.some(m=>m.id==='on-route')){order.messages.push({id:'on-route',side:'rider',text:'Hola, ya recogí tu pedido, voy en camino.',at:order.requestedAt+ASSIGN_DELAY+10000});dirty=true}if(stage==='near'&&!order.messages.some(m=>m.id==='near')){order.messages.push({id:'near',side:'rider',text:'Estoy llegando al punto de entrega.',at:Date.now()});dirty=true}if(stage==='delivered'&&!order.messages.some(m=>m.id==='delivered')){order.messages.push({id:'delivered',side:'rider',text:'Entrega completada. Gracias por pedir en Shanghai Express.',at:Date.now()});dirty=true}}
-const due=(order.pendingReplies||[]).filter(r=>r.due<=Date.now());if(due.length){for(const r of due)order.messages.push({id:uniqueId(),side:'rider',text:r.text,at:Date.now()});order.pendingReplies=(order.pendingReplies||[]).filter(r=>r.due>Date.now());dirty=true}if(dirty)saveOrders()}
-function driverCard(large=false){return `<article class="assigned-card ${large?'large':''}"><div class="assigned-top"><img src="${DRIVER.photo}" alt="Avatar ilustrado de Carlos, motorizado ficticio"><div><small class="driver-label">TU MOTORIZADO ASIGNADO</small><h2>${DRIVER.name}</h2><p>${DRIVER.vehicle}</p><p>${DRIVER.plate?`<span class="plate">${DRIVER.plate}</span> `:""}<span class="rating">${icon('star')} ${DRIVER.rating}</span><span class="rating-label"> valoración de ejemplo</span></p></div></div><div class="driver-actions"><button data-action="chat">${icon('chat')} Chatear</button><button data-action="call">${icon('phone')} Llamar</button></div></article>`}
-function waitingScreen(){return `${head('Buscando tu motorizado')}<section class="waiting-screen"><span class="livepill">PEDIDO SOLICITADO</span><div class="waiting-visual"><div class="radar r1"></div><div class="radar r2"></div><div class="radar r3"></div><div class="waiting-bike">${icon('bike')}</div></div><h1>Esperando a que un motorizado tome su pedido</h1><p>Estamos simulando la búsqueda de un motorizado cerca de ti en Abancay.</p><div class="waiting-dots" role="status" aria-label="Buscando motorizado"><i></i><i></i><i></i></div><div class="waiting-summary"><span>Pedido #${esc(order.id.slice(-6).toUpperCase())}</span><strong>${money(order.total)}</strong><small>${esc(order.address)}</small></div><p class="sample">En unos segundos un motorizado ficticio aceptará.<br>No se ha contactado a ninguna persona.</p><button class="text" data-go="home">Volver al inicio mientras espero</button></section>`}
-function acceptedScreen(){return `${head('Motorizado encontrado')}<section class="accepted-screen"><div class="accept-check">${icon('check')}</div><span class="eyebrow">YA TIENES MOTORIZADO</span><h1>Carlos ya tomó<br>tu pedido</h1><p>Conoce a quien te acompañará en esta entrega.</p>${driverCard(true)}<div class="notice">Nombre, avatar, moto, placa y valoración ficticios. Chat y llamada también son simulados.</div><button class="primary" data-action="track">Ver seguimiento en el mapa →</button><p class="sample center">Solo verás la posición de tu motorizado asignado.</p></section>`}
-function historyBlock(){const previous=orders.filter(o=>o.id!==order?.id);return previous.length?`<div class="sectiontitle"><h2>Tus otros pedidos</h2></div><div class="order-history">${previous.map(o=>`<button class="history-row" data-order="${esc(o.id)}"><span><strong>#${esc(o.id.slice(-6).toUpperCase())}</strong><small>${({waiting:'Buscando motorizado',accepted:'Tomado',route:'En camino',near:'Llegando',delivered:'Entregado'})[orderStage(o)]}</small></span><b>${money(o.total)} →</b></button>`).join('')}</div>`:''}
-function tracking(){if(!order)return `${head('Mis pedidos')}<section><div class="empty">${icon('bike')}<h2>Tu próximo pedido empieza aquí</h2><p>Aquí verás solo los pedidos de tu perfil local.</p><button class="primary" data-go="home">Ir al inicio</button></div></section>`;syncOrder();if(orderStage()==='waiting')return waitingScreen();if(!order.trackingOpened)return acceptedScreen();return `<div class="trackingtitle"><span class="livepill">SEGUIMIENTO SIMULADO</span><h1 id="trackingStatus" aria-live="polite">Carlos ya tomó tu pedido</h1><p>Pedido #${esc(order.id.slice(-6).toUpperCase())} · Abancay</p></div><section class="tracking-driver">${driverCard()}</section><div class="mapwrap"><div id="map"><div class="mapfallback">Cargando mapa de Abancay…</div></div></div><p class="mapnote">Solo Carlos, tu motorizado asignado. Ubicaciones ilustrativas; no es GPS real.</p><section><div class="eta"><div><small>LLEGADA ESTIMADA</small><strong id="eta">02:00 min</strong></div><span style="color:var(--red)">${icon('clock')}</span></div><div class="steps">${['Tomado','En camino','Llegando','Entregado'].map((s,i)=>`<div class="step" data-step="${i}">${s}</div>`).join('')}</div><div class="notice">Entrega de prueba a: <strong>${esc(order.address)}</strong><br>Pago: ${esc(order.payment)} · ${money(order.total)} · sin cobro</div><button class="primary" data-action="replay">Repetir simulación</button><button class="text" data-go="home">Seguir explorando</button>${historyBlock()}</section>`}
-function chatScreen(){return `${head('Chat con Carlos','tracking')}<section class="chat-screen"><div class="chat-person"><img src="${DRIVER.photo}" alt="Avatar de motorizado ficticio"><div><strong>${DRIVER.name}</strong><small>Tu motorizado asignado · simulación</small></div><button class="chat-call" data-action="call" aria-label="Llamar a Carlos, simulación">${icon('phone')}</button></div><p class="chat-disclaimer">CHAT DE PRUEBA · Nadie recibe tus mensajes</p><div class="chat-messages" id="chatMessages" aria-live="polite" aria-relevant="additions"></div><form id="chatForm" class="chat-composer"><input id="chatInput" name="message" aria-label="Mensaje para el motorizado" placeholder="Escribe un mensaje de prueba…" maxlength="500" autocomplete="off" required><button type="submit" aria-label="Enviar mensaje simulado">${icon('send')}</button></form><button class="text" data-go="tracking">← Volver a mi pedido</button></section>`}
-function renderMessages(){const box=$('#chatMessages');if(!box||!order)return;const signature=(order.messages||[]).map(m=>m.id).join('|')+'-'+(order.pendingReplies?.length||0);if(box.dataset.signature===signature)return;const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;box.dataset.signature=signature;box.innerHTML=(order.messages||[]).map(m=>`<div class="chat-bubble ${m.side==='customer'?'customer':'driver'}"><span>${esc(m.text)}</span><small>${m.side==='customer'?'Tú':'Carlos'}</small></div>`).join('')+(order.pendingReplies?.length?'<div class="typing-indicator">Carlos está escribiendo<span>...</span></div>':'');if(nearBottom)box.scrollTop=box.scrollHeight}
-function sendChat(e){e.preventDefault();if(!order||order.owner!==session?.id||orderStage()==='waiting')return;const input=$('#chatInput'),text=input.value.trim().slice(0,500);if(!text)return;order.messages||=[];order.messages.push({id:uniqueId(),side:'customer',text,at:Date.now()});order.pendingReplies||=[];order.pendingReplies.push({due:Date.now()+1400,text:orderStage()==='delivered'?'Esta entrega ya terminó. Gracias por pedir en Shanghai Express.':/gracias/i.test(text)?'Con gusto. Gracias por tu pedido.':/lleg|d[oó]nde|tiempo/i.test(text)?'Puedes ver mi avance simulado en el mapa de tu pedido. Ya voy en camino.':'Recibido, gracias por avisarme. Seguimos con tu entrega de prueba.'});order.messages=order.messages.slice(-100);saveOrders();input.value='';renderMessages();$('#chatMessages').scrollTop=$('#chatMessages').scrollHeight}
-function callScreen(){return `<section class="call-screen"><span class="eyebrow">LLAMADA</span><div class="call-portrait"><div class="call-ring"></div><img src="${DRIVER.photo}" alt="Avatar ilustrado de Carlos"></div><h1>${DRIVER.name}</h1><p>Tu motorizado asignado</p><div class="call-status"><span></span>Simulando llamada…</div><p class="call-note">No se marca ningún número.<br>No se usa el micrófono ni se transmite audio.</p><button class="hangup" data-action="hangup" aria-label="Colgar llamada simulada">${icon('phone')}</button><span class="hangup-label">Colgar</span><button class="text" data-go="tracking">Volver a mi pedido</button></section>`}
-function render(){if(map){map.remove();map=null}rider=null;clearInterval(timer);document.body.classList.toggle('login-open',page==='login');document.body.classList.toggle('call-open',page==='call');document.body.classList.toggle('chat-open',page==='chat');nav();dock();main.innerHTML=page==='login'?loginScreen():page==='home'?home():page==='category'?categoryPage():page==='categories'?`${head('Explora Abancay')}<section>${tiles()}<div class="sectiontitle"><h2>Tu primer local</h2></div>${storecard()}</section>`:page==='cart'?cartPage():page==='checkout'?checkout():page==='chat'?chatScreen():page==='call'?callScreen():tracking();if(page==='login'){$('#loginForm').addEventListener('submit',handleLogin);return}main.classList.remove('enter');void main.offsetWidth;main.classList.add('enter');if(page==='home')initSlider();else clearInterval(sliderTimer);revealCards();imgFade();if(page==='home'){$('#search').addEventListener('input',e=>{query=e.target.value;searchResults()});searchResults()}if(page==='checkout')$('#checkoutForm').addEventListener('submit',submitOrder);if(page==='chat'){$('#chatForm').addEventListener('submit',sendChat);renderMessages()}trackedPhase=orderStage();if(page==='tracking'&&order&&orderStage()!=='waiting'&&order.trackingOpened){startTracking();connectLiveRider()}timer=setInterval(tick,350)}
-function go(p){if(!session&&p!=='login')p='login';if(p==='checkout'&&!totals().qty)p='cart';if(['chat','call'].includes(p)&&(!order||orderStage()==='waiting'))p='tracking';page=p;render();window.scrollTo(0,0)}
-function submitOrder(e){e.preventDefault();if(!session||!totals().qty){go('cart');return}const f=new FormData(e.currentTarget),id=uniqueId();order={id,owner:session.id,customerName:String(f.get('name')||'').trim(),phone:String(f.get('phone')||'').trim(),reference:String(f.get('reference')||'').trim(),address:String(f.get('address')||'').trim(),payment:f.get('payment')==='Yape'?'Yape':'Efectivo',total:totals().subtotal+fee,requestedAt:Date.now(),trackingOpened:false,messages:[],pendingReplies:[],items:products.filter(p=>cart[p.id]).map(p=>({name:p.name,qty:cart[p.id],price:p.price}))};orders.unshift(order);saveOrders();address=order.address;$('#addressText').textContent=address;cart={};go('tracking');sendOrderToMotorizadoApp(order)}
-function riderPositionSource(elapsed){const progress=Math.max(0,Math.min(1,(elapsed-10000)/(TRIP_DURATION-10000))),seg=progress*(ROUTE.length-1),i=Math.min(Math.floor(seg),ROUTE.length-2),t=seg-i;return [ROUTE[i][0]+(ROUTE[i+1][0]-ROUTE[i][0])*t,ROUTE[i][1]+(ROUTE[i+1][1]-ROUTE[i][1])*t]}
-function startTracking(){if(window.L){map=L.map('map',{zoomControl:false,scrollWheelZoom:false}).setView([-13.6349,-72.8803],16);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);L.control.zoom({position:'bottomright'}).addTo(map);L.polyline(ROUTE,{color:'#fff7dc',weight:10,opacity:.95,lineCap:'round'}).addTo(map);L.polyline(ROUTE,{color:'#b8222b',weight:5,opacity:.95,dashArray:'1 9',lineCap:'round'}).addTo(map);const pin=name=>L.divIcon({className:`map-pin pin-${name}`,html:icon(name),iconSize:[34,34],iconAnchor:[17,17]});L.marker(ROUTE[0],{icon:pin('store')}).addTo(map).bindPopup('Punto de recojo ilustrativo');L.marker(ROUTE.at(-1),{icon:pin('home')}).addTo(map).bindPopup('Destino ilustrativo');rider=L.marker(ROUTE[0],{icon:L.divIcon({className:'rider',html:icon('bike'),iconSize:[44,44],iconAnchor:[22,22]}),zIndexOffset:1000}).addTo(map).bindPopup(`${DRIVER.name} · tu motorizado asignado`);map.fitBounds(L.latLngBounds(ROUTE).pad(.25));}else $('#map').innerHTML='<div class="mapfallback">Mapa no disponible. El seguimiento continúa con el estado y el contador.</div>';updateTracking()}
-function updateTracking(){if(!order||!$('#eta'))return;const elapsed=Date.now()-order.requestedAt-ASSIGN_DELAY,stage=orderStage(),step={accepted:0,route:1,near:2,delivered:3}[stage]??0,left=Math.max(0,Math.ceil((TRIP_DURATION-elapsed)/1000));$('#eta').textContent=left?`${String(Math.floor(left/60)).padStart(2,'0')}:${String(left%60).padStart(2,'0')} min`:'Entregado';$('#trackingStatus').textContent=['Carlos ya tomó tu pedido','Carlos va en camino','Carlos está llegando','¡Pedido entregado!'][step];document.querySelectorAll('[data-step]').forEach((el,i)=>el.classList.toggle('done',i<=step));if(rider)rider.setLatLng(riderPositionSource(elapsed))}
-function tick(){if(!session||!order)return;const previousCount=order.messages?.length||0;syncOrder();const stage=orderStage();if(page==='tracking'&&trackedPhase==='waiting'&&stage!=='waiting'){render();return}trackedPhase=stage;if(page==='tracking')updateTracking();if(page==='chat'&&(previousCount!==order.messages?.length||order.pendingReplies?.length))renderMessages()}
-function handleAction(action){if(action==='skip-login')skipLogin();else if(action==='change-phone'){codeSent=false;loginError='';render()}else if(action==='switch-session')switchSession();else if(action==='track'&&order){order.trackingOpened=true;saveOrders();go('tracking')}else if(action==='chat')go('chat');else if(action==='call')go('call');else if(action==='hangup')go('chat');else if(action==='replay'&&order){order.requestedAt=Date.now();order.trackingOpened=false;order.messages=[];order.pendingReplies=[];saveOrders();go('tracking')}}
+
+function fmtTime(ts){if(!ts)return '';try{return new Date(ts).toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit',hour12:false})}catch(e){return ''}}
+function normalizePeruWhatsApp(phone){const digits=String(phone||'').replace(/\D+/g,'');if(!digits)return '';if(digits.length===9&&digits.startsWith('9'))return '51'+digits;return digits}
+function normalizeTelHref(phone){const clean=String(phone||'').replace(/[^\d+]/g,'');if(!clean)return '';if(/^9\d{8}$/.test(clean))return '+51'+clean;return clean}
+function stepCopy(step,name){const r=name||'Tu motorizado';if(step==='accepted')return {title:`${r} aceptó tu pedido`,sub:'Recogiendo tu pedido en Chifa Shanghai'};if(step==='en_route')return {title:`${r} va en camino`,sub:'Tu pedido ya salió hacia tu dirección'};if(step==='arrived')return {title:`${r} llegó a tu destino`,sub:'Tu motorizado está afuera'};if(step==='completed')return {title:'Pedido entregado y cancelado',sub:'¡Buen provecho!'};return {title:'Pedido enviado — Buscando motorizado disponible',sub:'Conectado en vivo con el equipo de reparto'}}
+
+function driverCard(d){
+  const name=d?.riderName||'Motorizado asignado';
+  const plate=(d?.riderPlate||'').trim();
+  const phone=(d?.riderPhone||'').trim();
+  const wa=normalizePeruWhatsApp(phone);
+  const tel=normalizeTelHref(phone);
+  const waMsg=encodeURIComponent(`Hola ${name}, soy el cliente del pedido ${order?.serverId||''} de Chifa Shanghai.`);
+  const actions=wa&&tel?`<div class="driver-actions"><a class="driver-btn btn-wa" href="https://wa.me/${wa}?text=${waMsg}" target="_blank" rel="noopener">${icon('chat')} Chatear por WhatsApp</a><a class="driver-btn btn-call" href="tel:${tel}">${icon('phone')} Llamar</a></div>`:'';
+  return `<article class="assigned-card"><div class="assigned-top"><div class="assigned-avatar" aria-hidden="true">${icon('bike')}</div><div><small class="driver-label">TU MOTORIZADO ASIGNADO</small><h2>${esc(name)}</h2>${plate?`<p class="driver-plate"><span>${esc(plate)}</span></p>`:''}</div></div>${actions}</article>`;
+}
+
+function historyBlock(){
+  const previous=orders.filter(o=>o.id!==order?.id);
+  return previous.length?`<div class="sectiontitle"><h2>Tus otros pedidos</h2></div><div class="order-history">${previous.map(o=>{const st=o.lastLive?.stepStatus||(o.serverId?'pendiente':'sin_enviar');const lbl=STEP_LABELS[st]||(o.serverId?'En proceso':'Pendiente de envío');return `<button class="history-row" data-order="${esc(o.id)}"><span><strong>#${esc(o.serverId||o.id.slice(-6).toUpperCase())}</strong><small>${esc(lbl)}</small></span><b>${money(o.total)} →</b></button>`}).join('')}</div>`:'';
+}
+
+function waitingScreen(){
+  const code=order.serverId||order.id.slice(-6).toUpperCase();
+  const isError=order.syncState==='error';
+  const isSending=order.syncState==='sending';
+  return `${head('Seguimiento en vivo')}<section class="waiting-screen"><span class="livepill waiting">${isError?'SIN CONEXIÓN':isSending?'ENVIANDO PEDIDO':'EN VIVO · ESPERANDO MOTORIZADO'}</span><div class="waiting-visual"><div class="radar r1"></div><div class="radar r2"></div><div class="radar r3"></div><div class="waiting-bike">${icon('bike')}</div></div><h1>${isError?'No pudimos conectar con el servidor':'Pedido enviado — Buscando motorizado disponible'}</h1><p>${isError?'Verifica tu conexión e inténtalo de nuevo para enviar tu pedido al equipo de reparto.':'Tu pedido ya está en el sistema de Chifa Shanghai. En cuanto un motorizado lo acepte, verás su nombre y su ubicación GPS aquí en tiempo real.'}</p>${isError?`<button class="primary" data-action="retry-send">Reintentar envío</button>`:`<div class="waiting-dots" role="status" aria-label="Esperando motorizado"><i></i><i></i><i></i></div>`}<div class="waiting-summary"><span>Pedido #${esc(code)}</span><strong>${money(order.total)}</strong><small>${esc(order.address)}${order.reference?' · '+esc(order.reference):''}</small></div><button class="text" data-go="home">Volver al inicio mientras espero</button>${historyBlock()}</section>`;
+}
+
+function tracking(){
+  if(!order)return `${head('Mis pedidos')}<section><div class="empty">${icon('bike')}<h2>Tu próximo pedido empieza aquí</h2><p>Cuando hagas un pedido verás su estado y el GPS real de tu motorizado aquí.</p><button class="primary" data-go="home">Ir al inicio</button></div></section>`;
+  const d=liveData&&liveData.found?liveData:(order.lastLive||null);
+  const assigned=!!(d&&d.assigned&&d.stepStatus&&d.stepStatus!=='pendiente');
+  if(!order.serverId||!assigned)return waitingScreen();
+
+  const step=d.stepStatus||'accepted';
+  const idx=STEP_INDEX[step]??0;
+  const copy=stepCopy(step,d.riderName);
+  const ts=d.timestamps||{};
+  const pillClass=step==='completed'?'livepill done':'livepill';
+  const pillText=step==='completed'?'PEDIDO ENTREGADO':(d.last&&d.gpsActive?'GPS EN VIVO':'EN VIVO · CONECTADO');
+  const speedText=step==='completed'?'Entrega completada':(d.last&&d.last.spd!=null?`${Math.round(d.last.spd*3.6)} km/h`:(d.last?'GPS activo':'Esperando GPS'));
+  const stepsMeta=[
+    ['Aceptado',fmtTime(ts.acceptedAt)],
+    ['En camino',fmtTime(ts.enRouteAt)],
+    ['En destino',fmtTime(ts.arrivedAt)],
+    ['Entregado',fmtTime(ts.completedAt)],
+  ];
+
+  return `<div class="trackingtitle"><span id="livePill" class="${pillClass}">${pillText}</span><h1 id="trackingStatus" aria-live="polite">${esc(copy.title)}</h1><p id="trackingSub" class="tracking-sub">${esc(copy.sub)}</p><p>Pedido #${esc(order.serverId)} · Abancay</p></div><section class="tracking-driver" id="driverSlot">${driverCard(d)}</section><div class="mapwrap"><div id="map"><div class="mapfallback">Cargando mapa de Abancay…</div></div></div><p class="mapnote" id="mapNote">${d.last?esc(d.riderName||'Tu motorizado')+' · ubicación GPS en tiempo real.':'Esperando señal GPS del motorizado…'}</p><section><div class="eta"><div><small>ESTADO DEL REPARTO</small><strong id="eta">${esc(speedText)}</strong></div><span style="color:var(--red)">${icon('clock')}</span></div><div class="steps">${stepsMeta.map(([lbl,t],i)=>`<div class="step ${i<=idx?'done':''}" data-step="${i}">${lbl}<small data-step-time="${i}">${esc(t)}</small></div>`).join('')}</div><div class="notice">Entrega a: <strong>${esc(order.address)}</strong>${order.reference?' · '+esc(order.reference):''}<br>Pago: ${esc(order.payment)} · ${money(order.total)}</div><button class="text" data-go="home">Seguir explorando</button>${historyBlock()}</section>`;
+}
+
+function initLiveMap(){
+  if(!window.L){const m=$('#map');if(m)m.innerHTML='<div class="mapfallback">Mapa no disponible. El seguimiento continúa en vivo.</div>';return}
+  map=L.map('map',{zoomControl:false,scrollWheelZoom:false}).setView(CHIFA_COORDS,16);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  L.control.zoom({position:'bottomright'}).addTo(map);
+  const storeIcon=L.divIcon({className:'map-pin pin-store',html:icon('store'),iconSize:[34,34],iconAnchor:[17,17]});
+  L.marker(CHIFA_COORDS,{icon:storeIcon}).addTo(map).bindPopup('Chifa Shanghai · Punto de recojo');
+  liveTrail=L.polyline([],{color:'#d9a93a',weight:4,opacity:.9}).addTo(map);
+  if(liveData&&liveData.last)updateMapWithLive(liveData);
+}
+
+function updateMapWithLive(d){
+  if(!map||!window.L||!d||!d.last||!Number.isFinite(d.last.lat)||!Number.isFinite(d.last.lng))return;
+  const ll=[d.last.lat,d.last.lng];
+  if(!rider){
+    rider=L.marker(ll,{icon:L.divIcon({className:'rider',html:icon('bike'),iconSize:[44,44],iconAnchor:[22,22]}),zIndexOffset:1000}).addTo(map).bindPopup(esc(d.riderName||'Motorizado'));
+    const bounds=L.latLngBounds([CHIFA_COORDS,ll]);
+    map.fitBounds(bounds.pad(.28),{maxZoom:17});
+  }else{
+    glideRider(ll);
+  }
+  if(liveTrail){
+    const pts=(d.trail||[]).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng)).map(p=>[p.lat,p.lng]);
+    liveTrail.setLatLngs(pts.length>=2?pts:[]);
+  }
+}
+
+function glideRider(to){
+  if(!rider)return;
+  const from=rider.getLatLng();
+  if(rider._glide)cancelAnimationFrame(rider._glide);
+  const start=performance.now(),dur=900;
+  const step=now=>{
+    const k=Math.min(1,(now-start)/dur),e=1-Math.pow(1-k,3);
+    rider.setLatLng([from.lat+(to[0]-from.lat)*e,from.lng+(to[1]-from.lng)*e]);
+    if(k<1)rider._glide=requestAnimationFrame(step);
+  };
+  rider._glide=requestAnimationFrame(step);
+}
+
+function liveFetch(path,opts,ms){
+  const ctrl=new AbortController();
+  const t=setTimeout(()=>ctrl.abort(),ms||10000);
+  return fetch(MOTORIZADO_API+path,Object.assign({signal:ctrl.signal,cache:'no-store'},opts||{})).finally(()=>clearTimeout(t));
+}
+
+function stopLiveRider(){
+  if(!liveLink)return;
+  clearInterval(liveLink.poll);
+  try{liveLink.es&&liveLink.es.close()}catch(e){}
+  liveLink=null;
+}
+
+function connectLiveRider(){
+  stopLiveRider();
+  if(page!=='tracking'||!order||!order.serverId)return;
+  const id=encodeURIComponent(order.serverId);
+  const link={es:null,poll:null};
+  liveLink=link;
+  const pollOnce=()=>liveFetch('/api/rider/live?id='+id,null,8000)
+    .then(r=>r.ok?r.json():null)
+    .then(d=>{if(liveLink===link&&d)applyLiveUpdate(d)})
+    .catch(()=>{});
+  link.poll=setInterval(pollOnce,2000);
+  pollOnce();
+  try{
+    link.es=new EventSource(MOTORIZADO_API+'/api/rider/stream?id='+id);
+    ['snapshot','update'].forEach(ev=>link.es.addEventListener(ev,e=>{
+      if(liveLink!==link)return;
+      try{applyLiveUpdate(JSON.parse(e.data))}catch(_){}
+    }));
+  }catch(e){}
+}
+
+function applyLiveUpdate(d){
+  if(!d||!d.found||!order||page!=='tracking')return;
+  const prevAssigned=!!(liveData&&liveData.assigned&&liveData.stepStatus&&liveData.stepStatus!=='pendiente');
+  const nowAssigned=!!(d.assigned&&d.stepStatus&&d.stepStatus!=='pendiente');
+  liveData=d;
+  order.lastLive=d;
+  saveOrders();
+
+  // Transition between waiting screen and assigned tracking view
+  if(prevAssigned!==nowAssigned){
+    render();
+    return;
+  }
+  if(!nowAssigned)return;
+
+  // Update live UI in place without destroying the Leaflet map
+  const step=d.stepStatus||'accepted';
+  const idx=STEP_INDEX[step]??0;
+  const copy=stepCopy(step,d.riderName);
+  const st=$('#trackingStatus'); if(st)st.textContent=copy.title;
+  const sub=$('#trackingSub'); if(sub)sub.textContent=copy.sub;
+  const slot=$('#driverSlot'); if(slot)slot.innerHTML=driverCard(d);
+  const pill=$('#livePill');
+  if(pill){
+    pill.className=step==='completed'?'livepill done':'livepill';
+    pill.textContent=step==='completed'?'PEDIDO ENTREGADO':(d.last&&d.gpsActive?'GPS EN VIVO':'EN VIVO · CONECTADO');
+  }
+  const eta=$('#eta');
+  if(eta){
+    eta.textContent=step==='completed'?'Entrega completada':(d.last&&d.last.spd!=null?`${Math.round(d.last.spd*3.6)} km/h`:(d.last?'GPS activo':'Esperando GPS'));
+  }
+  const ts=d.timestamps||{};
+  const times=[fmtTime(ts.acceptedAt),fmtTime(ts.enRouteAt),fmtTime(ts.arrivedAt),fmtTime(ts.completedAt)];
+  document.querySelectorAll('[data-step]').forEach((el,i)=>el.classList.toggle('done',i<=idx));
+  document.querySelectorAll('[data-step-time]').forEach((el,i)=>{el.textContent=times[i]||''});
+
+  const note=$('#mapNote');
+  if(note){
+    if(d.last){
+      const age=Math.max(0,Math.round((Date.now()-(d.last.t||Date.now()))/1000));
+      note.textContent=`${d.riderName||'Tu motorizado'} · GPS real actualizado hace ${age} s.`;
+    }else{
+      note.textContent='Esperando señal GPS del motorizado…';
+    }
+  }
+  updateMapWithLive(d);
+}
+
+async function sendOrderToMotorizadoApp(o){
+  o.syncState='sending';
+  saveOrders();
+  if(page==='tracking'&&order?.id===o.id)render();
+  try{
+    const r=await liveFetch('/api/orders',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        items:(o.items||[]).map(i=>({name:i.name,qty:i.qty,price:i.price})),
+        total:o.total,
+        customerName:o.customerName||'',
+        phone:o.phone||'',
+        address:o.address||'',
+        notes:o.reference||'',
+        payment:o.payment,
+        source:'express'
+      })
+    },35000);
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    if(d&&d.ok&&typeof d.id==='string'){
+      o.serverId=d.id;
+      o.syncState='sent';
+      o.lastLive={found:true,assigned:false,stepStatus:'pendiente',orderStatus:'pendiente',riderName:null,riderPlate:'',riderPhone:'',timestamps:{createdAt:Date.now()},last:null,trail:[]};
+      saveOrders();
+      if(order?.id===o.id){
+        liveData=o.lastLive;
+        if(page==='tracking')render();
+      }
+      return true;
+    }
+    throw new Error('Respuesta invalida');
+  }catch(e){
+    o.syncState='error';
+    saveOrders();
+    if(page==='tracking'&&order?.id===o.id)render();
+    return false;
+  }
+}
+
+function render(){
+  stopLiveRider();
+  if(map){map.remove();map=null}
+  rider=null;liveTrail=null;
+  document.body.classList.toggle('login-open',page==='login');
+  document.body.classList.remove('call-open','chat-open');
+  nav();dock();
+  main.innerHTML=page==='login'?loginScreen():page==='home'?home():page==='category'?categoryPage():page==='categories'?`${head('Explora Abancay')}<section>${tiles()}<div class="sectiontitle"><h2>Tu primer local</h2></div>${storecard()}</section>`:page==='cart'?cartPage():page==='checkout'?checkout():tracking();
+  if(page==='login'){$('#loginForm').addEventListener('submit',handleLogin);return}
+  main.classList.remove('enter');void main.offsetWidth;main.classList.add('enter');
+  if(page==='home')initSlider();else clearInterval(sliderTimer);
+  revealCards();imgFade();
+  if(page==='home'){$('#search').addEventListener('input',e=>{query=e.target.value;searchResults()});searchResults()}
+  if(page==='checkout')$('#checkoutForm').addEventListener('submit',submitOrder);
+  if(page==='tracking'&&order&&order.serverId){
+    const d=liveData&&liveData.found?liveData:(order.lastLive||null);
+    if(d&&d.assigned&&d.stepStatus&&d.stepStatus!=='pendiente')initLiveMap();
+    connectLiveRider();
+  }
+}
+
+function go(p){if(!session&&p!=='login')p='login';if(p==='checkout'&&!totals().qty)p='cart';page=p;render();window.scrollTo(0,0)}
+
+async function submitOrder(e){
+  e.preventDefault();
+  if(submittingOrder||!session||!totals().qty){if(!totals().qty)go('cart');return}
+  submittingOrder=true;
+  const f=new FormData(e.currentTarget),id=uniqueId();
+  order={
+    id,
+    owner:session.id,
+    customerName:String(f.get('name')||'').trim(),
+    phone:String(f.get('phone')||'').trim(),
+    reference:String(f.get('reference')||'').trim(),
+    address:String(f.get('address')||'').trim(),
+    payment:f.get('payment')==='Yape'?'Yape':'Efectivo',
+    total:totals().subtotal+fee,
+    requestedAt:Date.now(),
+    syncState:'sending',
+    items:products.filter(p=>cart[p.id]).map(p=>({name:p.name,qty:cart[p.id],price:p.price}))
+  };
+  liveData=null;
+  orders.unshift(order);saveOrders();
+  address=order.address;$('#addressText').textContent=address;
+  cart={};
+  submittingOrder=false;
+  go('tracking');
+  await sendOrderToMotorizadoApp(order);
+}
+
+function handleAction(action){
+  if(action==='skip-login')skipLogin();
+  else if(action==='change-phone'){codeSent=false;loginError='';render()}
+  else if(action==='switch-session')switchSession();
+  else if(action==='retry-send'&&order){sendOrderToMotorizadoApp(order)}
+}
 
 icons.chat='<path d="M21 11a9 9 0 0 1-9 9H4l-2 2V11a9 9 0 1 1 19 0Z"/><path d="M7 10h10M7 14h6"/>';
 icons.phone='<path d="m7 3 3 5-3 3q2 4 6 6l3-3 5 3-2 4C9 23 1 15 3 5Z"/>';
-icons.send='<path d="m3 3 19 9-19 9 4-9Z"/><path d="M7 12h15"/>';
-icons.star='<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/>';
 icons.check='<path d="m5 12 4 4L20 5"/>';
-const restored=readLocal(SESSION_KEY,null);if(sessionValid(restored)&&restored.kind==='phone')pendingPhone=restored.phone||'';session=null;loadOwnOrders();page='login';render();
-window.addEventListener('storage',e=>{if(e.key===SESSION_KEY||e.key===null){const fresh=readLocal(SESSION_KEY,null);if(!sessionValid(fresh)||fresh.id!==session?.id){session=null;order=null;orders=[];cart={};address='';$('#addressText').textContent='Elige tu dirección';go('login')}}else if(session&&e.key===ordersKey()){const selectedId=order?.id;loadOwnOrders();order=orders.find(o=>o.id===selectedId)||orders[0]||null;if(['tracking','chat','call'].includes(page))render()}});
-// Splash de marca: se cierra solo o al tocarlo.
-(()=>{const s=document.getElementById('splash');if(!s)return;let done=false;const hide=()=>{if(done)return;done=true;s.classList.add('out');setTimeout(()=>s.remove(),700)};s.addEventListener('click',hide);setTimeout(hide,1900)})();
 
-// ===== Vínculo con motorizadoapp (GPS real del motorizado) =====
-// Servidor motorizadoapp publicado por túnel HTTPS. Si no responde, Express sigue con la simulación.
-const MOTORIZADO_API='https://shanghai-motorizadoapp.onrender.com';
-let liveLink=null,liveRider=null,liveTrail=null,liveSeen=false;
-function liveFetch(path,opts,ms){const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),ms||6000);return fetch(MOTORIZADO_API+path,Object.assign({signal:ctrl.signal,cache:'no-store'},opts||{})).finally(()=>clearTimeout(t))}
-async function sendOrderToMotorizadoApp(o){try{const r=await liveFetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:(o.items||[]).map(i=>({name:i.name,qty:i.qty,price:i.price})),total:o.total,customerName:o.customerName||'',phone:o.phone||'',address:[o.address,o.reference].filter(Boolean).join(' · '),payment:o.payment,source:'express'})},8000);if(!r.ok)return;const d=await r.json();if(d&&d.ok&&typeof d.id==='string'){o.serverId=d.id;saveOrders()}}catch(e){/* sin servidor: el pedido sigue guardado solo en este dispositivo */}}
-function stopLiveRider(){if(!liveLink)return;clearInterval(liveLink.watch);try{liveLink.es&&liveLink.es.close()}catch(e){}clearInterval(liveLink.poll);liveLink=null;liveRider=null;liveTrail=null;liveSeen=false}
-function connectLiveRider(){stopLiveRider();if(!order||!order.serverId||!map)return;const id=encodeURIComponent(order.serverId);const link={es:null,poll:null};liveLink=link;
-const pollOnce=()=>liveFetch('/api/rider/live?id='+id).then(r=>r.ok?r.json():null).then(d=>{if(liveLink===link&&d)applyLiveRider(d)}).catch(()=>{});
-const startPoll=()=>{if(liveLink!==link||link.poll)return;link.poll=setInterval(pollOnce,2500);pollOnce()};const stopPoll=()=>{if(link.poll){clearInterval(link.poll);link.poll=null}};startPoll();link.watch=setInterval(()=>{if(liveLink===link&&Date.now()-(link.lastMsg||link.started)>8000)startPoll()},3000);link.started=Date.now();
-try{link.es=new EventSource(MOTORIZADO_API+'/api/rider/stream?id='+id);['snapshot','update'].forEach(ev=>link.es.addEventListener(ev,e=>{if(liveLink!==link)return;link.lastMsg=Date.now();stopPoll();try{applyLiveRider(JSON.parse(e.data))}catch(_){}}));link.es.addEventListener('deleted',()=>{if(liveLink===link)liveSeen=false});link.es.onopen=()=>{if(link.poll){clearInterval(link.poll);link.poll=null}};link.es.onerror=startPoll}catch(e){startPoll()}}
-let liveData=null;
-function applyLiveRider(d,refresh){if(!refresh)liveData=d;if(!map||!rider||!order||page!=='tracking')return;if(!d||!d.found||!d.last)return;liveSeen=true;const ll=[d.last.lat,d.last.lng];
-if(!liveTrail&&window.L)liveTrail=L.polyline([],{color:'#d9a93a',weight:4,opacity:.9}).addTo(map);
-if(liveTrail)liveTrail.setLatLngs((d.trail||[]).map(p=>[p.lat,p.lng]));
-glideRider(ll);
-const pill=document.querySelector('.trackingtitle .livepill');if(pill)pill.textContent='GPS EN VIVO';
-const note=document.querySelector('.mapnote');if(note)note.textContent=(d.name||'Tu motorizado')+' · posición GPS real del pedido '+order.serverId+'.';
-const st=$('#trackingStatus');const labels={recogiendo:'Tu motorizado está recogiendo tu pedido',en_camino:'Tu motorizado va en camino',llegando:'Tu motorizado está llegando',entregado:'Pedido entregado'};if(st&&labels[d.status])st.textContent=labels[d.status];
-const eta=$('#eta');if(eta){const age=Math.max(0,Math.round((Date.now()-(d.last.t||Date.now()))/1000));eta.textContent=d.status==='entregado'?'Entregado':(d.last.speed!=null?Math.round(d.last.speed*3.6)+' km/h':'En vivo')}
-const steps={recogiendo:0,en_camino:1,llegando:2,entregado:3};if(d.status in steps)document.querySelectorAll('[data-step]').forEach((el,i)=>el.classList.toggle('done',i<=steps[d.status]))}
-function glideRider(to){if(!rider)return;const from=rider.getLatLng();if(rider._glide)cancelAnimationFrame(rider._glide);const start=performance.now(),dur=1100;const step=now=>{const k=Math.min(1,(now-start)/dur),e=1-Math.pow(1-k,3);rider.setLatLng([from.lat+(to[0]-from.lat)*e,from.lng+(to[1]-from.lng)*e]);if(k<1)rider._glide=requestAnimationFrame(step)};rider._glide=requestAnimationFrame(step);if(!rider._liveCentered){rider._liveCentered=true;map.panTo(to)}}
-// Mientras haya GPS real, la simulación no mueve la moto.
-const _updateTrackingSim=updateTracking;updateTracking=function(){if(liveSeen&&rider&&page==='tracking'){if(liveData)applyLiveRider(liveData,true);return}_updateTrackingSim()};
-const _renderLive=render;render=function(){stopLiveRider();return _renderLive()};
+const restored=readLocal(SESSION_KEY,null);if(sessionValid(restored)&&restored.kind==='phone')pendingPhone=restored.phone||'';session=null;loadOwnOrders();page='login';render();
+window.addEventListener('storage',e=>{if(e.key===SESSION_KEY||e.key===null){const fresh=readLocal(SESSION_KEY,null);if(!sessionValid(fresh)||fresh.id!==session?.id){session=null;order=null;liveData=null;orders=[];cart={};address='';$('#addressText').textContent='Elige tu dirección';go('login')}}else if(session&&e.key===ordersKey()){const selectedId=order?.id;loadOwnOrders();order=orders.find(o=>o.id===selectedId)||orders[0]||null;liveData=order?.lastLive||null;if(page==='tracking')render()}});
+(()=>{const s=document.getElementById('splash');if(!s)return;let done=false;const hide=()=>{if(done)return;done=true;s.classList.add('out');setTimeout(()=>s.remove(),700)};s.addEventListener('click',hide);setTimeout(hide,1900)})();
