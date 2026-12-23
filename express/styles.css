@@ -413,3 +413,50 @@ dialog .primary{margin-top:22px}
 .livepill.done:before{background:#d9a93a;box-shadow:0 0 0 3px #d9a93a33;animation:none}
 .livepill.waiting:before{background:#f59e0b;box-shadow:0 0 0 3px #f59e0b33}
 .eta-sub{font-size:12px;color:var(--deep);font-weight:700;margin-top:2px}
+
+/* Botones Chatear y Llamar en tarjeta del motorizado */
+.driver-actions{display:flex;gap:10px;margin-top:12px}
+.driver-actions .driver-btn{display:flex;align-items:center;justify-content:center;gap:7px;flex:1;color:#fff6dc;padding:11px 10px;font-size:12.5px;font-weight:700;border-radius:14px;text-decoration:none;border:0;cursor:pointer;position:relative;font-family:inherit}
+.driver-actions .btn-chat{background:linear-gradient(#0d5c45,#073d2e);box-shadow:inset 0 1px 0 #ffffff40,0 3px 0 #04251c}
+.driver-actions .btn-call{background:linear-gradient(#d8383f,#a31a22);box-shadow:inset 0 1px 0 #ffffff50,0 3px 0 #6b0f15}
+.driver-actions .btn-call-missing{opacity:.78;background:linear-gradient(#7f3c40,#5b2528);box-shadow:inset 0 1px 0 #ffffff30,0 3px 0 #3a1517}
+.driver-actions .driver-btn:active{transform:translateY(2px);box-shadow:none}
+.driver-actions .chat-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#f59e0b;color:#111;font-size:10.5px;font-weight:800;margin-left:2px}
+
+/* Cronometro en vivo por etapa + Total */
+.xtimers{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0;padding:8px;border-radius:16px;background:linear-gradient(180deg,#fffaf0,#f7ebd0);border:1.5px solid #e0c581;box-shadow:0 4px 12px rgba(4,56,42,.08)}
+.xt-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:7px 4px;border-radius:11px;background:#fffdf8;border:1px solid #ead8ad;text-align:center}
+.xt-lbl{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.35px;color:#7a6a4d;line-height:1.1}
+.xt-val{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;color:#a5967a;letter-spacing:.3px}
+.xt-cell.idle{opacity:.65}
+.xt-cell.running{background:linear-gradient(180deg,#084736,#043225);border-color:#d9a93a;box-shadow:0 3px 10px rgba(4,56,42,.22)}
+.xt-cell.running .xt-lbl{color:#f3d98a}
+.xt-cell.running .xt-val{color:#fff}
+.xt-cell.done{background:#eef8f3;border-color:#74b99d}
+.xt-cell.done .xt-lbl{color:#0d5c45}
+.xt-cell.done .xt-val{color:#04382a}
+.xt-cell.xt-total{grid-column:1/-1;flex-direction:row;justify-content:space-between;padding:8px 12px;background:linear-gradient(90deg,#1a1410,#2b2016);border-color:#d9a93a}
+.xt-cell.xt-total .xt-lbl{color:#f3d98a;font-size:10.5px;letter-spacing:.6px}
+.xt-cell.xt-total .xt-val{color:#fff6dc;font-size:16px}
+
+/* Modal de Chat en vivo */
+.xchat-modal{position:fixed;inset:0;z-index:2000;display:flex;align-items:flex-end;justify-content:center}
+.xchat-modal[hidden]{display:none}
+.xchat-backdrop{position:absolute;inset:0;background:rgba(8,22,17,.62);backdrop-filter:blur(4px)}
+.xchat-sheet{position:relative;z-index:1;width:100%;max-width:480px;height:min(78vh,560px);background:#fffaf0;border-radius:22px 22px 0 0;border-top:2px solid #d9a93a;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -12px 32px rgba(0,0,0,.32)}
+.xchat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;background:linear-gradient(135deg,#04382a,#09543f);color:#fff6dc;border-bottom:1.5px solid #d9a93a}
+.xchat-head strong{display:block;font-size:15px;line-height:1.2}
+.xchat-head small{display:block;font-size:11px;color:#f3d98a;opacity:.92}
+.xchat-close{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,246,220,.35);background:rgba(255,255,255,.12);color:#fff6dc;display:grid;place-items:center;cursor:pointer}
+.xchat-msgs{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:9px;background:#faf2df}
+.xchat-empty{font-size:12.5px;color:#6f5f43;text-align:center;padding:24px 12px}
+.xchat-bubble{max-width:82%;padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.35;word-break:break-word;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.xchat-bubble.me{align-self:flex-end;background:linear-gradient(135deg,#09543f,#04382a);color:#fff6dc;border-bottom-right-radius:4px}
+.xchat-bubble.them{align-self:flex-start;background:#fff;color:#1e1a14;border:1px solid #e3cf9f;border-bottom-left-radius:4px}
+.xchat-meta{font-size:10px;opacity:.76;margin-bottom:2px;font-weight:700}
+.xchat-form{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fffaf0;border-top:1px solid #e4d1a3}
+.xchat-form input{flex:1;min-width:0;padding:11px 13px;border-radius:12px;border:1.5px solid #d7be83;background:#fff;color:#1e1a14;font-size:14px;outline:none;font-family:inherit}
+.xchat-form input:focus{border-color:#09543f}
+.xchat-send{width:44px;height:44px;border-radius:12px;border:0;background:linear-gradient(#0d5c45,#04382a);color:#fff6dc;display:grid;place-items:center;cursor:pointer;flex-shrink:0}
+.xchat-send:disabled{opacity:.5}
+body.chat-open{overflow:hidden}

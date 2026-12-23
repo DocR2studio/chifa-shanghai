@@ -39,7 +39,8 @@ const MOTORIZADO_API='https://shanghai-motorizadoapp.onrender.com';
 const CHIFA_COORDS=[-13.6349,-72.8803];
 const STEP_INDEX={accepted:0,en_route:1,arrived:2,completed:3};
 const STEP_LABELS={pendiente:'Buscando motorizado',accepted:'Aceptado',en_route:'En camino',arrived:'En el destino',completed:'Entregado'};
-let cart={},page='home',category='',query='',address='',order=null,map=null,rider=null,liveTrail=null,liveLink=null,liveData=null,sliderTimer=null,submittingOrder=false;
+let cart={},page='home',category='',query='',address='',order=null,map=null,rider=null,liveTrail=null,liveLink=null,liveData=null,sliderTimer=null,submittingOrder=false,liveClockSkew=0,chatOpen=false,chatMessages=[],chatOrderId=null;
+const chatReadRiderCounts=new Map();
 const fee=4, main=$('#main');
 
 const totals=()=>({qty:Object.values(cart).reduce((a,b)=>a+b,0),subtotal:products.reduce((a,p)=>a+p.price*(cart[p.id]||0),0)});
@@ -84,8 +85,25 @@ function writeLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value
 function uniqueId(){return window.crypto?.randomUUID?.()||`${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`}
 function sessionValid(s){return s&&((s.kind==='phone'&&/^9\d{8}$/.test(s.phone)&&s.id===`phone-${s.phone}`)||(s.kind==='guest'&&typeof s.id==='string'&&/^guest-[a-z0-9-]+$/i.test(s.id)))}
 function ordersKey(){return `shanghai-express:orders:v2:${session.id}`}
-function loadOwnOrders(){if(!session){orders=[];order=null;liveData=null;return}const saved=readLocal(ordersKey(),[]);orders=Array.isArray(saved)?saved.filter(o=>o&&o.owner===session.id&&typeof o.id==='string'&&Number.isFinite(o.requestedAt)&&typeof o.address==='string'&&Number.isFinite(o.total)).slice(0,30):[];order=orders[0]||null;liveData=order?.lastLive||null;if(order){address=order.address;$('#addressText').textContent=address}}
-function saveOrders(){if(!session)return;orders=orders.filter(o=>o.owner===session.id).slice(0,30);writeLocal(ordersKey(),orders)}
+function orderDedupeKey(o){return String(o?.serverId||o?.id||'').trim().toUpperCase()}
+function dedupeOrders(list){
+  const seen=new Map();
+  for(const o of (list||[])){
+    if(!o||typeof o.id!=='string')continue;
+    const k=orderDedupeKey(o);
+    if(!k)continue;
+    const prev=seen.get(k);
+    if(!prev){seen.set(k,o);continue}
+    const prevScore=(prev.lastLive?2:0)+(prev.serverId?1:0);
+    const curScore=(o.lastLive?2:0)+(o.serverId?1:0);
+    if(curScore>prevScore||(curScore===prevScore&&(o.requestedAt||0)>(prev.requestedAt||0))){
+      seen.set(k,o);
+    }
+  }
+  return [...seen.values()].sort((a,b)=>(b.requestedAt||0)-(a.requestedAt||0)).slice(0,30);
+}
+function loadOwnOrders(){if(!session){orders=[];order=null;liveData=null;return}const saved=readLocal(ordersKey(),[]);const filtered=Array.isArray(saved)?saved.filter(o=>o&&o.owner===session.id&&typeof o.id==='string'&&Number.isFinite(o.requestedAt)&&typeof o.address==='string'&&Number.isFinite(o.total)):[];orders=dedupeOrders(filtered);order=orders[0]||null;liveData=order?.lastLive||null;if(order){address=order.address;$('#addressText').textContent=address}}
+function saveOrders(){if(!session)return;orders=dedupeOrders(orders.filter(o=>o.owner===session.id));writeLocal(ordersKey(),orders)}
 function enterApp(next){session=next;writeLocal(SESSION_KEY,session);cart={};address='';$('#addressText').textContent='Elige tu dirección';loadOwnOrders();pendingPhone='';codeSent=false;loginError='';go('home')}
 function skipLogin(){let guest=readLocal(GUEST_KEY,null);if(typeof guest!=='string'||!/^guest-[a-z0-9-]+$/i.test(guest)){guest=`guest-${uniqueId()}`;writeLocal(GUEST_KEY,guest)}enterApp({kind:'guest',id:guest,skipped:true})}
 function switchSession(){session=null;order=null;liveData=null;orders=[];cart={};address='';pendingPhone='';codeSent=false;loginError='';writeLocal(SESSION_KEY,null);$('#addressText').textContent='Elige tu dirección';go('login')}
@@ -98,19 +116,82 @@ function normalizePeruWhatsApp(phone){const digits=String(phone||'').replace(/\D
 function normalizeTelHref(phone){const clean=String(phone||'').replace(/[^\d+]/g,'');if(!clean)return '';if(/^9\d{8}$/.test(clean))return '+51'+clean;return clean}
 function stepCopy(step,name){const r=name||'Tu motorizado';if(step==='accepted')return {title:`${r} aceptó tu pedido`,sub:'Recogiendo tu pedido en Chifa Shanghai'};if(step==='en_route')return {title:`${r} va en camino`,sub:'Tu pedido ya salió hacia tu dirección'};if(step==='arrived')return {title:`${r} llegó a tu destino`,sub:'Tu motorizado está afuera'};if(step==='completed')return {title:'Pedido entregado y cancelado',sub:'¡Buen provecho!'};return {title:'Pedido enviado — Buscando motorizado disponible',sub:'Conectado en vivo con el equipo de reparto'}}
 
+function fmtDuration(ms){
+  if(ms===null||ms===undefined||!isFinite(ms)||ms<0)return '00:00';
+  const s=Math.floor(ms/1000);
+  const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;
+  const pad=n=>String(n).padStart(2,'0');
+  return h>0?`${h}:${pad(m)}:${pad(sec)}`:`${pad(m)}:${pad(sec)}`;
+}
+
+function buildTimersHtml(timestamps,status){
+  const ts=timestamps||{};
+  const now=Date.now()+liveClockSkew;
+  const createdAt=ts.createdAt?Number(ts.createdAt):(order?.requestedAt||null);
+  const acceptedAt=ts.acceptedAt?Number(ts.acceptedAt):null;
+  const enRouteAt=ts.enRouteAt?Number(ts.enRouteAt):null;
+  const arrivedAt=ts.arrivedAt?Number(ts.arrivedAt):null;
+  const completedAt=ts.completedAt?Number(ts.completedAt):null;
+  const st=status||'pendiente';
+  const isFinished=st==='completed'||st==='cancelado';
+
+  function mk(label,start,end,activeSt){
+    if(!start)return {label,state:'idle',start:'',ms:0};
+    if(end)return {label,state:'done',start,ms:Math.max(0,end-start)};
+    if(st===activeSt&&!isFinished)return {label,state:'running',start,ms:Math.max(0,now-start)};
+    if(isFinished&&completedAt)return {label,state:'done',start,ms:Math.max(0,completedAt-start)};
+    return {label,state:'running',start,ms:Math.max(0,now-start)};
+  }
+
+  const stages=[
+    mk('Elaborando',createdAt,acceptedAt,'pendiente'),
+    mk('Recibido',acceptedAt,enRouteAt,'accepted'),
+    mk('Llevando',enRouteAt,arrivedAt,'en_route'),
+    mk('En espera',arrivedAt,completedAt,'arrived'),
+  ];
+  const total=createdAt
+    ?(completedAt?{label:'Tiempo total',state:'done',start:createdAt,ms:Math.max(0,completedAt-createdAt)}
+      :{label:'Tiempo total',state:isFinished?'done':'running',start:createdAt,ms:Math.max(0,now-createdAt)})
+    :{label:'Tiempo total',state:'idle',start:'',ms:0};
+
+  const cell=(c,extra='')=>`<div class="xt-cell ${c.state}${extra}"><span class="xt-lbl">${c.label}</span><strong class="xt-val" data-xt-state="${c.state}" data-xt-start="${c.start}">${c.state==='idle'?'00:00':fmtDuration(c.ms)}</strong></div>`;
+  return `<div class="xtimers" aria-label="Cronómetro del pedido">${stages.map(s=>cell(s)).join('')}${cell(total,' xt-total')}</div>`;
+}
+
+function tickExpressTimers(){
+  if(page!=='tracking')return;
+  const now=Date.now()+liveClockSkew;
+  document.querySelectorAll('.xt-val[data-xt-state="running"]').forEach(el=>{
+    const start=Number(el.getAttribute('data-xt-start'));
+    if(start)el.textContent=fmtDuration(Math.max(0,now-start));
+  });
+}
+
+function unreadRiderCount(d){
+  const oid=order?.serverId||'';
+  if(!oid)return 0;
+  const msgs=Array.isArray(d?.messages)?d.messages:chatMessages;
+  const totalRider=msgs.filter(m=>m.sender==='rider').length;
+  const read=chatReadRiderCounts.get(oid)||0;
+  return chatOpen&&chatOrderId===oid?0:Math.max(0,totalRider-read);
+}
+
 function driverCard(d){
   const name=d?.riderName||'Motorizado asignado';
   const plate=(d?.riderPlate||'').trim();
   const phone=(d?.riderPhone||'').trim();
-  const wa=normalizePeruWhatsApp(phone);
   const tel=normalizeTelHref(phone);
-  const waMsg=encodeURIComponent(`Hola ${name}, soy el cliente del pedido ${order?.serverId||''} de Chifa Shanghai.`);
-  const actions=wa&&tel?`<div class="driver-actions"><a class="driver-btn btn-wa" href="https://wa.me/${wa}?text=${waMsg}" target="_blank" rel="noopener">${icon('chat')} Chatear por WhatsApp</a><a class="driver-btn btn-call" href="tel:${tel}">${icon('phone')} Llamar</a></div>`:'';
-  return `<article class="assigned-card"><div class="assigned-top"><div class="assigned-avatar" aria-hidden="true">${icon('bike')}</div><div><small class="driver-label">TU MOTORIZADO ASIGNADO</small><h2>${esc(name)}</h2>${plate?`<p class="driver-plate"><span>${esc(plate)}</span></p>`:''}</div></div>${actions}</article>`;
+  const unread=unreadRiderCount(d);
+  const chatBtn=`<button type="button" class="driver-btn btn-chat" data-action="open-chat">${icon('chat')} Chatear${unread?`<span class="chat-badge">${unread}</span>`:''}</button>`;
+  const callBtn=tel
+    ?`<a class="driver-btn btn-call" href="tel:${esc(tel)}">${icon('phone')} Llamar</a>`
+    :`<button type="button" class="driver-btn btn-call btn-call-missing" data-action="no-rider-phone">${icon('phone')} Llamar</button>`;
+  return `<article class="assigned-card"><div class="assigned-top"><div class="assigned-avatar" aria-hidden="true">${icon('bike')}</div><div><small class="driver-label">TU MOTORIZADO ASIGNADO</small><h2>${esc(name)}</h2>${plate?`<p class="driver-plate"><span>${esc(plate)}</span></p>`:''}</div></div><div class="driver-actions">${chatBtn}${callBtn}</div></article>`;
 }
 
 function historyBlock(){
-  const previous=orders.filter(o=>o.id!==order?.id);
+  const curKey=orderDedupeKey(order);
+  const previous=dedupeOrders(orders).filter(o=>o.id!==order?.id&&orderDedupeKey(o)!==curKey);
   return previous.length?`<div class="sectiontitle"><h2>Tus otros pedidos</h2></div><div class="order-history">${previous.map(o=>{const st=o.lastLive?.stepStatus||(o.serverId?'pendiente':'sin_enviar');const lbl=STEP_LABELS[st]||(o.serverId?'En proceso':'Pendiente de envío');return `<button class="history-row" data-order="${esc(o.id)}"><span><strong>#${esc(o.serverId||o.id.slice(-6).toUpperCase())}</strong><small>${esc(lbl)}</small></span><b>${money(o.total)} →</b></button>`}).join('')}</div>`:'';
 }
 
@@ -118,7 +199,8 @@ function waitingScreen(){
   const code=order.serverId||order.id.slice(-6).toUpperCase();
   const isError=order.syncState==='error';
   const isSending=order.syncState==='sending';
-  return `${head('Seguimiento en vivo')}<section class="waiting-screen"><span class="livepill waiting">${isError?'SIN CONEXIÓN':isSending?'ENVIANDO PEDIDO':'EN VIVO · ESPERANDO MOTORIZADO'}</span><div class="waiting-visual"><div class="radar r1"></div><div class="radar r2"></div><div class="radar r3"></div><div class="waiting-bike">${icon('bike')}</div></div><h1>${isError?'No pudimos conectar con el servidor':'Pedido enviado — Buscando motorizado disponible'}</h1><p>${isError?'Verifica tu conexión e inténtalo de nuevo para enviar tu pedido al equipo de reparto.':'Tu pedido ya está en el sistema de Chifa Shanghai. En cuanto un motorizado lo acepte, verás su nombre y su ubicación GPS aquí en tiempo real.'}</p>${isError?`<button class="primary" data-action="retry-send">Reintentar envío</button>`:`<div class="waiting-dots" role="status" aria-label="Esperando motorizado"><i></i><i></i><i></i></div>`}<div class="waiting-summary"><span>Pedido #${esc(code)}</span><strong>${money(order.total)}</strong><small>${esc(order.address)}${order.reference?' · '+esc(order.reference):''}</small></div><button class="text" data-go="home">Volver al inicio mientras espero</button>${historyBlock()}</section>`;
+  const ts=(liveData&&liveData.timestamps)||(order.lastLive&&order.lastLive.timestamps)||{createdAt:order.requestedAt};
+  return `${head('Seguimiento en vivo')}<section class="waiting-screen"><span class="livepill waiting">${isError?'SIN CONEXIÓN':isSending?'ENVIANDO PEDIDO':'EN VIVO · ESPERANDO MOTORIZADO'}</span><div class="waiting-visual"><div class="radar r1"></div><div class="radar r2"></div><div class="radar r3"></div><div class="waiting-bike">${icon('bike')}</div></div><h1>${isError?'No pudimos conectar con el servidor':'Pedido enviado — Buscando motorizado disponible'}</h1><p>${isError?'Verifica tu conexión e inténtalo de nuevo para enviar tu pedido al equipo de reparto.':'Tu pedido ya está en el sistema de Chifa Shanghai. En cuanto un motorizado lo acepte, verás su nombre y su ubicación GPS aquí en tiempo real.'}</p>${isError?`<button class="primary" data-action="retry-send">Reintentar envío</button>`:`<div class="waiting-dots" role="status" aria-label="Esperando motorizado"><i></i><i></i><i></i></div>`}<div id="timersSlot" style="width:100%">${buildTimersHtml(ts,'pendiente')}</div><div class="waiting-summary"><span>Pedido #${esc(code)}</span><strong>${money(order.total)}</strong><small>${esc(order.address)}${order.reference?' · '+esc(order.reference):''}</small></div><button class="text" data-go="home">Volver al inicio mientras espero</button>${historyBlock()}</section>`;
 }
 
 function tracking(){
@@ -130,7 +212,7 @@ function tracking(){
   const step=d.stepStatus||'accepted';
   const idx=STEP_INDEX[step]??0;
   const copy=stepCopy(step,d.riderName);
-  const ts=d.timestamps||{};
+  const ts=d.timestamps||{createdAt:order.requestedAt};
   const pillClass=step==='completed'?'livepill done':'livepill';
   const pillText=step==='completed'?'PEDIDO ENTREGADO':(d.last&&d.gpsActive?'GPS EN VIVO':'EN VIVO · CONECTADO');
   const speedText=step==='completed'?'Entrega completada':(d.last&&d.last.spd!=null?`${Math.round(d.last.spd*3.6)} km/h`:(d.last?'GPS activo':'Esperando GPS'));
@@ -141,7 +223,7 @@ function tracking(){
     ['Entregado',fmtTime(ts.completedAt)],
   ];
 
-  return `<div class="trackingtitle"><span id="livePill" class="${pillClass}">${pillText}</span><h1 id="trackingStatus" aria-live="polite">${esc(copy.title)}</h1><p id="trackingSub" class="tracking-sub">${esc(copy.sub)}</p><p>Pedido #${esc(order.serverId)} · Abancay</p></div><section class="tracking-driver" id="driverSlot">${driverCard(d)}</section><div class="mapwrap"><div id="map"><div class="mapfallback">Cargando mapa de Abancay…</div></div></div><p class="mapnote" id="mapNote">${d.last?esc(d.riderName||'Tu motorizado')+' · ubicación GPS en tiempo real.':'Esperando señal GPS del motorizado…'}</p><section><div class="eta"><div><small>ESTADO DEL REPARTO</small><strong id="eta">${esc(speedText)}</strong></div><span style="color:var(--red)">${icon('clock')}</span></div><div class="steps">${stepsMeta.map(([lbl,t],i)=>`<div class="step ${i<=idx?'done':''}" data-step="${i}">${lbl}<small data-step-time="${i}">${esc(t)}</small></div>`).join('')}</div><div class="notice">Entrega a: <strong>${esc(order.address)}</strong>${order.reference?' · '+esc(order.reference):''}<br>Pago: ${esc(order.payment)} · ${money(order.total)}</div><button class="text" data-go="home">Seguir explorando</button>${historyBlock()}</section>`;
+  return `<div class="trackingtitle"><span id="livePill" class="${pillClass}">${pillText}</span><h1 id="trackingStatus" aria-live="polite">${esc(copy.title)}</h1><p id="trackingSub" class="tracking-sub">${esc(copy.sub)}</p><p>Pedido #${esc(order.serverId)} · Abancay</p></div><section class="tracking-driver" id="driverSlot">${driverCard(d)}</section><div class="mapwrap"><div id="map"><div class="mapfallback">Cargando mapa de Abancay…</div></div></div><p class="mapnote" id="mapNote">${d.last?esc(d.riderName||'Tu motorizado')+' · ubicación GPS en tiempo real.':'Esperando señal GPS del motorizado…'}</p><section><div id="timersSlot">${buildTimersHtml(ts,step)}</div><div class="eta"><div><small>ESTADO DEL REPARTO</small><strong id="eta">${esc(speedText)}</strong></div><span style="color:var(--red)">${icon('clock')}</span></div><div class="steps">${stepsMeta.map(([lbl,t],i)=>`<div class="step ${i<=idx?'done':''}" data-step="${i}">${lbl}<small data-step-time="${i}">${esc(t)}</small></div>`).join('')}</div><div class="notice">Entrega a: <strong>${esc(order.address)}</strong>${order.reference?' · '+esc(order.reference):''}<br>Pago: ${esc(order.payment)} · ${money(order.total)}</div><button class="text" data-go="home">Seguir explorando</button>${historyBlock()}</section>`;
 }
 
 function initLiveMap(){
@@ -215,11 +297,24 @@ function connectLiveRider(){
       if(liveLink!==link)return;
       try{applyLiveUpdate(JSON.parse(e.data))}catch(_){}
     }));
+    link.es.addEventListener('message',e=>{
+      if(liveLink!==link)return;
+      try{
+        const payload=JSON.parse(e.data);
+        if(payload&&Array.isArray(payload.messages)){
+          syncExpressMessages(payload.messages);
+          const slot=$('#driverSlot');
+          if(slot&&liveData&&liveData.assigned)slot.innerHTML=driverCard(liveData);
+        }
+      }catch(_){}
+    });
   }catch(e){}
 }
 
 function applyLiveUpdate(d){
   if(!d||!d.found||!order||page!=='tracking')return;
+  if(d.serverTime)liveClockSkew=d.serverTime-Date.now();
+  if(Array.isArray(d.messages))syncExpressMessages(d.messages);
   const prevAssigned=!!(liveData&&liveData.assigned&&liveData.stepStatus&&liveData.stepStatus!=='pendiente');
   const nowAssigned=!!(d.assigned&&d.stepStatus&&d.stepStatus!=='pendiente');
   liveData=d;
@@ -231,7 +326,11 @@ function applyLiveUpdate(d){
     render();
     return;
   }
-  if(!nowAssigned)return;
+  if(!nowAssigned){
+    const tSlot=$('#timersSlot');
+    if(tSlot)tSlot.innerHTML=buildTimersHtml(d.timestamps||{createdAt:order.requestedAt},'pendiente');
+    return;
+  }
 
   // Update live UI in place without destroying the Leaflet map
   const step=d.stepStatus||'accepted';
@@ -249,7 +348,9 @@ function applyLiveUpdate(d){
   if(eta){
     eta.textContent=step==='completed'?'Entrega completada':(d.last&&d.last.spd!=null?`${Math.round(d.last.spd*3.6)} km/h`:(d.last?'GPS activo':'Esperando GPS'));
   }
-  const ts=d.timestamps||{};
+  const ts=d.timestamps||{createdAt:order.requestedAt};
+  const tSlot=$('#timersSlot');
+  if(tSlot)tSlot.innerHTML=buildTimersHtml(ts,step);
   const times=[fmtTime(ts.acceptedAt),fmtTime(ts.enRouteAt),fmtTime(ts.arrivedAt),fmtTime(ts.completedAt)];
   document.querySelectorAll('[data-step]').forEach((el,i)=>el.classList.toggle('done',i<=idx));
   document.querySelectorAll('[data-step-time]').forEach((el,i)=>{el.textContent=times[i]||''});
@@ -290,7 +391,9 @@ async function sendOrderToMotorizadoApp(o){
     if(d&&d.ok&&typeof d.id==='string'){
       o.serverId=d.id;
       o.syncState='sent';
-      o.lastLive={found:true,assigned:false,stepStatus:'pendiente',orderStatus:'pendiente',riderName:null,riderPlate:'',riderPhone:'',timestamps:{createdAt:Date.now()},last:null,trail:[]};
+      if(d.serverTime)liveClockSkew=d.serverTime-Date.now();
+      const srvCreated=d.order?.timestamps?.createdAt||d.order?.createdAt||Date.now();
+      o.lastLive={found:true,assigned:false,stepStatus:'pendiente',orderStatus:'pendiente',riderName:null,riderPlate:'',riderPhone:'',timestamps:{createdAt:srvCreated,acceptedAt:null,enRouteAt:null,arrivedAt:null,completedAt:null},messages:[],last:null,trail:[]};
       saveOrders();
       if(order?.id===o.id){
         liveData=o.lastLive;
@@ -357,12 +460,112 @@ async function submitOrder(e){
   await sendOrderToMotorizadoApp(order);
 }
 
+function ensureChatModal(){
+  let modal=$('#expressChatModal');
+  if(modal)return modal;
+  modal=document.createElement('div');
+  modal.id='expressChatModal';
+  modal.className='xchat-modal';
+  modal.hidden=true;
+  modal.innerHTML=`<div class="xchat-backdrop" data-close-chat="1"></div><div class="xchat-sheet" role="dialog" aria-modal="true" aria-label="Chat con tu motorizado"><div class="xchat-head"><div><strong id="xchatTitle">Chat en vivo</strong><small id="xchatSub">Conectado con tu motorizado</small></div><button type="button" class="xchat-close" data-close-chat="1" aria-label="Cerrar chat"><svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div class="xchat-msgs" id="xchatMsgs"></div><form class="xchat-form" id="xchatForm" autocomplete="off"><input id="xchatInput" placeholder="Escribe un mensaje a tu motorizado..." maxlength="400" required><button type="submit" class="xchat-send" id="xchatSend" aria-label="Enviar"><svg class="icon" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"/></svg></button></form></div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener('click',e=>{if(e.target.closest('[data-close-chat]'))closeExpressChat()});
+  modal.querySelector('#xchatForm').addEventListener('submit',sendExpressChatMessage);
+  return modal;
+}
+
+function renderExpressChatMessages(){
+  const box=$('#xchatMsgs');
+  if(!box)return;
+  if(!chatMessages.length){
+    box.innerHTML='<div class="xchat-empty">Aún no hay mensajes. Escribe aquí para coordinar con tu motorizado en tiempo real.</div>';
+    return;
+  }
+  box.innerHTML=chatMessages.map(m=>`<div class="xchat-bubble ${m.sender==='client'?'me':'them'}"><div class="xchat-meta">${esc(m.senderName||(m.sender==='client'?'Tú':'Motorizado'))} · ${esc(fmtTime(m.at))}</div><div class="xchat-txt">${esc(m.text)}</div></div>`).join('');
+  box.scrollTop=box.scrollHeight;
+}
+
+function syncExpressMessages(msgs){
+  if(!Array.isArray(msgs)||!order?.serverId)return;
+  chatMessages=msgs;
+  if(chatOpen&&chatOrderId===order.serverId){
+    const totalRider=msgs.filter(m=>m.sender==='rider').length;
+    chatReadRiderCounts.set(order.serverId,totalRider);
+    renderExpressChatMessages();
+  }
+}
+
+async function openExpressChat(){
+  if(!order?.serverId)return;
+  const modal=ensureChatModal();
+  chatOpen=true;
+  chatOrderId=order.serverId;
+  const d=liveData||order.lastLive||{};
+  const title=$('#xchatTitle'),sub=$('#xchatSub');
+  if(title)title.textContent=`Chat con ${d.riderName||'tu motorizado'}`;
+  if(sub)sub.textContent=`Pedido #${order.serverId} · en tiempo real`;
+  chatMessages=Array.isArray(d.messages)?d.messages:chatMessages;
+  const totalRider=chatMessages.filter(m=>m.sender==='rider').length;
+  chatReadRiderCounts.set(order.serverId,totalRider);
+  renderExpressChatMessages();
+  modal.hidden=false;
+  document.body.classList.add('chat-open');
+  const slot=$('#driverSlot');
+  if(slot&&liveData&&liveData.assigned)slot.innerHTML=driverCard(liveData);
+  setTimeout(()=>{const inp=$('#xchatInput');if(inp)inp.focus()},60);
+  try{
+    const r=await liveFetch(`/api/orders/${encodeURIComponent(order.serverId)}/messages`,{},8000);
+    if(r.ok){
+      const data=await r.json();
+      if(data&&Array.isArray(data.messages))syncExpressMessages(data.messages);
+    }
+  }catch(_){}
+}
+
+function closeExpressChat(){
+  chatOpen=false;
+  const modal=$('#expressChatModal');
+  if(modal)modal.hidden=true;
+  document.body.classList.remove('chat-open');
+}
+
+async function sendExpressChatMessage(e){
+  e.preventDefault();
+  if(!order?.serverId)return;
+  const inp=$('#xchatInput'),btn=$('#xchatSend');
+  const text=(inp?.value||'').trim();
+  if(!text)return;
+  if(btn)btn.disabled=true;
+  try{
+    const r=await liveFetch(`/api/orders/${encodeURIComponent(order.serverId)}/messages`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({text,sender:'client',senderName:order.customerName||'Cliente'})
+    },10000);
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const data=await r.json();
+    if(inp)inp.value='';
+    if(data&&Array.isArray(data.messages)){
+      syncExpressMessages(data.messages);
+      if(liveData)liveData.messages=data.messages;
+    }
+  }catch(_){
+    toast('No se pudo enviar el mensaje. Intenta de nuevo.');
+  }finally{
+    if(btn)btn.disabled=false;
+    if(inp)inp.focus();
+  }
+}
+
 function handleAction(action){
   if(action==='skip-login')skipLogin();
   else if(action==='change-phone'){codeSent=false;loginError='';render()}
   else if(action==='switch-session')switchSession();
   else if(action==='retry-send'&&order){sendOrderToMotorizadoApp(order)}
+  else if(action==='open-chat')openExpressChat();
+  else if(action==='no-rider-phone')toast('El motorizado aún no tiene teléfono registrado en su perfil');
 }
+setInterval(tickExpressTimers,1000);
 
 icons.chat='<path d="M21 11a9 9 0 0 1-9 9H4l-2 2V11a9 9 0 1 1 19 0Z"/><path d="M7 10h10M7 14h6"/>';
 icons.phone='<path d="m7 3 3 5-3 3q2 4 6 6l3-3 5 3-2 4C9 23 1 15 3 5Z"/>';
