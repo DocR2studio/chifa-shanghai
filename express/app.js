@@ -111,7 +111,7 @@ function loginScreen(){return `<section class="login-screen"><div class="login-h
 function handleLogin(e){e.preventDefault();const f=new FormData(e.currentTarget);if(!codeSent){const value=String(f.get('phone')||'').trim();if(!/^9\d{8}$/.test(value)){loginError='Escribe un celular peruano de 9 dígitos.';render();return}pendingPhone=value;codeSent=true;loginError='';render();$('#loginCode')?.focus()}else{if(String(f.get('code'))!=='123456'){loginError='Código incorrecto. Escribe 123456 para continuar.';render();return}enterApp({kind:'phone',id:`phone-${pendingPhone}`,phone:pendingPhone,skipped:false})}}
 function sessionBar(){return `<div class="sessionbar"><span>${session?.kind==='phone'?`Sesión · +51 ••••••${esc(session.phone.slice(-3))}`:'Explorando como invitado'}</span><button class="text" data-action="switch-session">Cambiar</button></div>`}
 
-function fmtTime(ts){if(!ts)return '';try{return new Date(ts).toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit',hour12:false})}catch(e){return ''}}
+function fmtTime(ts){if(!ts)return '';try{return new Date(ts).toLocaleTimeString('es-PE',{hour:'numeric',minute:'2-digit',hour12:true})}catch(e){return ''}}
 function normalizePeruWhatsApp(phone){const digits=String(phone||'').replace(/\D+/g,'');if(!digits)return '';if(digits.length===9&&digits.startsWith('9'))return '51'+digits;return digits}
 function normalizeTelHref(phone){const clean=String(phone||'').replace(/[^\d+]/g,'');if(!clean)return '';if(/^9\d{8}$/.test(clean))return '+51'+clean;return clean}
 function stepCopy(step,name){const r=name||'Tu motorizado';if(step==='accepted')return {title:`${r} aceptó tu pedido`,sub:'Recogiendo tu pedido en Chifa Shanghai'};if(step==='en_route')return {title:`${r} va en camino`,sub:'Tu pedido ya salió hacia tu dirección'};if(step==='arrived')return {title:`${r} llegó a tu destino`,sub:'Tu motorizado está afuera'};if(step==='completed')return {title:'Pedido entregado y cancelado',sub:'¡Buen provecho!'};return {title:'Pedido enviado — Buscando motorizado disponible',sub:'Conectado en vivo con el equipo de reparto'}}
@@ -311,7 +311,23 @@ function connectLiveRider(){
   }catch(e){}
 }
 
+function dropMissingOrder(sid){
+  if(!sid)return false;
+  const before=orders.length;
+  orders=orders.filter(o=>String(o.serverId||'')!==String(sid));
+  if(orders.length===before)return false;
+  const wasCurrent=!!order&&String(order.serverId||'')===String(sid);
+  saveOrders();
+  if(wasCurrent){
+    stopLiveRider();
+    order=orders[0]||null;
+    liveData=order?.lastLive||null;
+    if(page==='tracking'){if(order)render();else go('home')}
+  }
+  return true;
+}
 function applyLiveUpdate(d){
+  if(d&&d.found===false&&d.id){dropMissingOrder(d.id);return}
   if(!d||!d.found||!order||page!=='tracking')return;
   if(d.serverTime)liveClockSkew=d.serverTime-Date.now();
   if(Array.isArray(d.messages))syncExpressMessages(d.messages);
@@ -571,6 +587,13 @@ icons.chat='<path d="M21 11a9 9 0 0 1-9 9H4l-2 2V11a9 9 0 1 1 19 0Z"/><path d="M
 icons.phone='<path d="m7 3 3 5-3 3q2 4 6 6l3-3 5 3-2 4C9 23 1 15 3 5Z"/>';
 icons.check='<path d="m5 12 4 4L20 5"/>';
 
+const CLEAN_KEY='shanghai_express_clean_v21';
+try{if(!localStorage.getItem(CLEAN_KEY)){
+  const stale=[];
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('shanghai-express:orders:')===0)stale.push(k)}
+  stale.forEach(k=>localStorage.removeItem(k));
+  localStorage.setItem(CLEAN_KEY,String(Date.now()));
+}}catch(e){}
 const restored=readLocal(SESSION_KEY,null);if(sessionValid(restored)&&restored.kind==='phone')pendingPhone=restored.phone||'';session=null;loadOwnOrders();page='login';render();
 window.addEventListener('storage',e=>{if(e.key===SESSION_KEY||e.key===null){const fresh=readLocal(SESSION_KEY,null);if(!sessionValid(fresh)||fresh.id!==session?.id){session=null;order=null;liveData=null;orders=[];cart={};address='';$('#addressText').textContent='Elige tu dirección';go('login')}}else if(session&&e.key===ordersKey()){const selectedId=order?.id;loadOwnOrders();order=orders.find(o=>o.id===selectedId)||orders[0]||null;liveData=order?.lastLive||null;if(page==='tracking')render()}});
 (()=>{const s=document.getElementById('splash');if(!s)return;let done=false;const hide=()=>{if(done)return;done=true;s.classList.add('out');setTimeout(()=>s.remove(),700)};s.addEventListener('click',hide);setTimeout(hide,1900)})();
