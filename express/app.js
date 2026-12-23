@@ -38,7 +38,7 @@ const products=[
 const MOTORIZADO_API='https://shanghai-motorizadoapp.onrender.com';
 const CHIFA_COORDS=[-13.6349,-72.8803];
 const STEP_INDEX={accepted:0,en_route:1,arrived:2,completed:3};
-const STEP_LABELS={pendiente:'Buscando motorizado',accepted:'Aceptado',en_route:'En camino',arrived:'En el destino',completed:'Entregado'};
+const STEP_LABELS={pendiente:'Cocinando',accepted:'Cocinando · Carrera aceptada',en_route:'Recogido · En camino',arrived:'En el destino · En espera',completed:'Entregado y cancelado'};
 let cart={},page='home',category='',query='',address='',order=null,map=null,rider=null,liveTrail=null,liveLink=null,liveData=null,sliderTimer=null,submittingOrder=false,liveClockSkew=0,chatOpen=false,chatMessages=[],chatOrderId=null;
 const chatReadRiderCounts=new Map();
 const fee=4, main=$('#main');
@@ -114,7 +114,7 @@ function sessionBar(){return `<div class="sessionbar"><span>${session?.kind==='p
 function fmtTime(ts){if(!ts)return '';try{return new Date(ts).toLocaleTimeString('es-PE',{hour:'numeric',minute:'2-digit',hour12:true})}catch(e){return ''}}
 function normalizePeruWhatsApp(phone){const digits=String(phone||'').replace(/\D+/g,'');if(!digits)return '';if(digits.length===9&&digits.startsWith('9'))return '51'+digits;return digits}
 function normalizeTelHref(phone){const clean=String(phone||'').replace(/[^\d+]/g,'');if(!clean)return '';if(/^9\d{8}$/.test(clean))return '+51'+clean;return clean}
-function stepCopy(step,name){const r=name||'Tu motorizado';if(step==='accepted')return {title:`${r} aceptó tu pedido`,sub:'Recogiendo tu pedido en Chifa Shanghai'};if(step==='en_route')return {title:`${r} va en camino`,sub:'Tu pedido ya salió hacia tu dirección'};if(step==='arrived')return {title:`${r} llegó a tu destino`,sub:'Tu motorizado está afuera'};if(step==='completed')return {title:'Pedido entregado y cancelado',sub:'¡Buen provecho!'};return {title:'Pedido enviado — Buscando motorizado disponible',sub:'Conectado en vivo con el equipo de reparto'}}
+function stepCopy(step,name){const r=name||'Tu motorizado';if(step==='accepted')return {title:`Cocinando · Carrera aceptada por ${r}`,sub:`Cocina sigue preparando tu pedido; ${r} ya aceptó la carrera`};if(step==='en_route')return {title:`Recogido · ${r} va en camino`,sub:'Tu pedido salió de cocina hacia tu dirección'};if(step==='arrived')return {title:'En el destino · En espera',sub:`${r} llegó a tu dirección y te espera afuera`};if(step==='completed')return {title:'Entregado y cancelado',sub:'¡Buen provecho!'};return {title:'Cocinando tu pedido',sub:'En cocina · buscando motorizado disponible'}}
 
 function fmtDuration(ms){
   if(ms===null||ms===undefined||!isFinite(ms)||ms<0)return '00:00';
@@ -135,19 +135,18 @@ function buildTimersHtml(timestamps,status){
   const st=status||'pendiente';
   const isFinished=st==='completed'||st==='cancelado';
 
-  function mk(label,start,end,activeSt){
+  function mk(label,start,end,activeSts){
     if(!start)return {label,state:'idle',start:'',ms:0};
     if(end)return {label,state:'done',start,ms:Math.max(0,end-start)};
-    if(st===activeSt&&!isFinished)return {label,state:'running',start,ms:Math.max(0,now-start)};
+    if(activeSts.indexOf(st)!==-1&&!isFinished)return {label,state:'running',start,ms:Math.max(0,now-start)};
     if(isFinished&&completedAt)return {label,state:'done',start,ms:Math.max(0,completedAt-start)};
     return {label,state:'running',start,ms:Math.max(0,now-start)};
   }
 
   const stages=[
-    mk('Elaborando',createdAt,acceptedAt,'pendiente'),
-    mk('Recibido',acceptedAt,enRouteAt,'accepted'),
-    mk('Llevando',enRouteAt,arrivedAt,'en_route'),
-    mk('En espera',arrivedAt,completedAt,'arrived'),
+    mk('Cocinando',createdAt,enRouteAt,['pendiente','accepted']),
+    mk('Llevando',enRouteAt,arrivedAt,['en_route']),
+    mk('En espera',arrivedAt,completedAt,['arrived']),
   ];
   const total=createdAt
     ?(completedAt?{label:'Tiempo total',state:'done',start:createdAt,ms:Math.max(0,completedAt-createdAt)}
@@ -155,7 +154,7 @@ function buildTimersHtml(timestamps,status){
     :{label:'Tiempo total',state:'idle',start:'',ms:0};
 
   const cell=(c,extra='')=>`<div class="xt-cell ${c.state}${extra}"><span class="xt-lbl">${c.label}</span><strong class="xt-val" data-xt-state="${c.state}" data-xt-start="${c.start}">${c.state==='idle'?'00:00':fmtDuration(c.ms)}</strong></div>`;
-  return `<div class="xtimers" aria-label="Cronómetro del pedido">${stages.map(s=>cell(s)).join('')}${cell(total,' xt-total')}</div>`;
+  return `<div class="xtimers xtimers-4" aria-label="Cronómetro del pedido">${stages.map(s=>cell(s)).join('')}${cell(total,' xt-total')}</div>`;
 }
 
 function tickExpressTimers(){
@@ -183,9 +182,7 @@ function driverCard(d){
   const tel=normalizeTelHref(phone);
   const unread=unreadRiderCount(d);
   const chatBtn=`<button type="button" class="driver-btn btn-chat" data-action="open-chat">${icon('chat')} Chatear${unread?`<span class="chat-badge">${unread}</span>`:''}</button>`;
-  const callBtn=tel
-    ?`<a class="driver-btn btn-call" href="tel:${esc(tel)}">${icon('phone')} Llamar</a>`
-    :`<button type="button" class="driver-btn btn-call btn-call-missing" data-action="no-rider-phone">${icon('phone')} Llamar</button>`;
+  const callBtn=`<button type="button" class="driver-btn btn-call" data-action="open-call">${icon('phone')} Llamar</button>`;
   return `<article class="assigned-card"><div class="assigned-top"><div class="assigned-avatar" aria-hidden="true">${icon('bike')}</div><div><small class="driver-label">TU MOTORIZADO ASIGNADO</small><h2>${esc(name)}</h2>${plate?`<p class="driver-plate"><span>${esc(plate)}</span></p>`:''}</div></div><div class="driver-actions">${chatBtn}${callBtn}</div></article>`;
 }
 
@@ -200,7 +197,7 @@ function waitingScreen(){
   const isError=order.syncState==='error';
   const isSending=order.syncState==='sending';
   const ts=(liveData&&liveData.timestamps)||(order.lastLive&&order.lastLive.timestamps)||{createdAt:order.requestedAt};
-  return `${head('Seguimiento en vivo')}<section class="waiting-screen"><span class="livepill waiting">${isError?'SIN CONEXIÓN':isSending?'ENVIANDO PEDIDO':'EN VIVO · ESPERANDO MOTORIZADO'}</span><div class="waiting-visual"><div class="radar r1"></div><div class="radar r2"></div><div class="radar r3"></div><div class="waiting-bike">${icon('bike')}</div></div><h1>${isError?'No pudimos conectar con el servidor':'Pedido enviado — Buscando motorizado disponible'}</h1><p>${isError?'Verifica tu conexión e inténtalo de nuevo para enviar tu pedido al equipo de reparto.':'Tu pedido ya está en el sistema de Chifa Shanghai. En cuanto un motorizado lo acepte, verás su nombre y su ubicación GPS aquí en tiempo real.'}</p>${isError?`<button class="primary" data-action="retry-send">Reintentar envío</button>`:`<div class="waiting-dots" role="status" aria-label="Esperando motorizado"><i></i><i></i><i></i></div>`}<div id="timersSlot" style="width:100%">${buildTimersHtml(ts,'pendiente')}</div><div class="waiting-summary"><span>Pedido #${esc(code)}</span><strong>${money(order.total)}</strong><small>${esc(order.address)}${order.reference?' · '+esc(order.reference):''}</small></div><button class="text" data-go="home">Volver al inicio mientras espero</button>${historyBlock()}</section>`;
+  return `${head('Seguimiento en vivo')}<section class="waiting-screen"><span class="livepill waiting">${isError?'SIN CONEXIÓN':isSending?'ENVIANDO PEDIDO':'EN VIVO · COCINANDO'}</span><div class="waiting-visual"><div class="radar r1"></div><div class="radar r2"></div><div class="radar r3"></div><div class="waiting-bike">${icon('bike')}</div></div><h1>${isError?'No pudimos conectar con el servidor':'Cocinando tu pedido — Buscando motorizado'}</h1><p>${isError?'Verifica tu conexión e inténtalo de nuevo para enviar tu pedido al equipo de reparto.':'Tu pedido ya está en el sistema de Chifa Shanghai. En cuanto un motorizado lo acepte, verás su nombre y su ubicación GPS aquí en tiempo real.'}</p>${isError?`<button class="primary" data-action="retry-send">Reintentar envío</button>`:`<div class="waiting-dots" role="status" aria-label="Esperando motorizado"><i></i><i></i><i></i></div>`}<div id="timersSlot" style="width:100%">${buildTimersHtml(ts,'pendiente')}</div><div class="waiting-summary"><span>Pedido #${esc(code)}</span><strong>${money(order.total)}</strong><small>${esc(order.address)}${order.reference?' · '+esc(order.reference):''}</small></div><button class="text" data-go="home">Volver al inicio mientras espero</button>${historyBlock()}</section>`;
 }
 
 function tracking(){
@@ -217,10 +214,10 @@ function tracking(){
   const pillText=step==='completed'?'PEDIDO ENTREGADO':(d.last&&d.gpsActive?'GPS EN VIVO':'EN VIVO · CONECTADO');
   const speedText=step==='completed'?'Entrega completada':(d.last&&d.last.spd!=null?`${Math.round(d.last.spd*3.6)} km/h`:(d.last?'GPS activo':'Esperando GPS'));
   const stepsMeta=[
-    ['Aceptado',fmtTime(ts.acceptedAt)],
-    ['En camino',fmtTime(ts.enRouteAt)],
+    ['Carrera aceptada',fmtTime(ts.acceptedAt)],
+    ['Recogido · En camino',fmtTime(ts.enRouteAt)],
     ['En destino',fmtTime(ts.arrivedAt)],
-    ['Entregado',fmtTime(ts.completedAt)],
+    ['Entregado y cancelado',fmtTime(ts.completedAt)],
   ];
 
   return `<div class="trackingtitle"><span id="livePill" class="${pillClass}">${pillText}</span><h1 id="trackingStatus" aria-live="polite">${esc(copy.title)}</h1><p id="trackingSub" class="tracking-sub">${esc(copy.sub)}</p><p>Pedido #${esc(order.serverId)} · Abancay</p></div><section class="tracking-driver" id="driverSlot">${driverCard(d)}</section><div class="mapwrap"><div id="map"><div class="mapfallback">Cargando mapa de Abancay…</div></div></div><p class="mapnote" id="mapNote">${d.last?esc(d.riderName||'Tu motorizado')+' · ubicación GPS en tiempo real.':'Esperando señal GPS del motorizado…'}</p><section><div id="timersSlot">${buildTimersHtml(ts,step)}</div><div class="eta"><div><small>ESTADO DEL REPARTO</small><strong id="eta">${esc(speedText)}</strong></div><span style="color:var(--red)">${icon('clock')}</span></div><div class="steps">${stepsMeta.map(([lbl,t],i)=>`<div class="step ${i<=idx?'done':''}" data-step="${i}">${lbl}<small data-step-time="${i}">${esc(t)}</small></div>`).join('')}</div><div class="notice">Entrega a: <strong>${esc(order.address)}</strong>${order.reference?' · '+esc(order.reference):''}<br>Pago: ${esc(order.payment)} · ${money(order.total)}</div><button class="text" data-go="home">Seguir explorando</button>${historyBlock()}</section>`;
@@ -287,7 +284,14 @@ function connectLiveRider(){
   liveLink=link;
   const pollOnce=()=>liveFetch('/api/rider/live?id='+id,null,8000)
     .then(r=>r.ok?r.json():null)
-    .then(d=>{if(liveLink===link&&d)applyLiveUpdate(d)})
+    .then(d=>{
+      if(liveLink===link&&d){
+        applyLiveUpdate(d);
+        if(d.activeCall&&d.activeCall.state==='ringing'&&d.activeCall.caller==='rider'&&xcallState==='idle'){
+          pollExpressCallSignals();
+        }
+      }
+    })
     .catch(()=>{});
   link.poll=setInterval(pollOnce,2000);
   pollOnce();
@@ -306,6 +310,13 @@ function connectLiveRider(){
           const slot=$('#driverSlot');
           if(slot&&liveData&&liveData.assigned)slot.innerHTML=driverCard(liveData);
         }
+      }catch(_){}
+    });
+    link.es.addEventListener('call',e=>{
+      if(liveLink!==link)return;
+      try{
+        const payload=JSON.parse(e.data);
+        if(payload&&payload.signal)handleExpressCallSignal(payload.signal);
       }catch(_){}
     });
   }catch(e){}
@@ -573,13 +584,241 @@ async function sendExpressChatMessage(e){
   }
 }
 
+// ---------- Llamada de voz en la misma página (WebRTC + respaldo telefónico) ----------
+const XRTC_CONFIG={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
+let xcallState='idle',xcallId=null,xcallSeq=0,xcallConnectedAt=null,xcallError='',xcallMuted=false;
+let xcallPc=null,xcallLocalStream=null,xcallPendingOffer=null,xcallIceQueue=[];
+let xcallPollTimer=null,xcallRingTimer=null,xcallClockTimer=null,xAudioCtx=null;
+
+function xPlayRingtone(){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return;
+    if(!xAudioCtx)xAudioCtx=new AC();
+    if(xAudioCtx.state==='suspended')xAudioCtx.resume();
+    const now=xAudioCtx.currentTime;
+    [440,554.37,659.25].forEach((freq,idx)=>{
+      const osc=xAudioCtx.createOscillator(),gain=xAudioCtx.createGain();
+      osc.type='triangle';
+      osc.frequency.setValueAtTime(freq,now+idx*0.16);
+      gain.gain.setValueAtTime(0.0001,now+idx*0.16);
+      gain.gain.exponentialRampToValueAtTime(0.14,now+idx*0.16+0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001,now+idx*0.16+0.25);
+      osc.connect(gain);gain.connect(xAudioCtx.destination);
+      osc.start(now+idx*0.16);osc.stop(now+idx*0.16+0.28);
+    });
+  }catch(_){}
+  try{if(navigator.vibrate)navigator.vibrate([240,120,240])}catch(_){}
+}
+function xStartRing(){xStopRing();xPlayRingtone();xcallRingTimer=setInterval(()=>{if(xcallState==='incoming')xPlayRingtone();else xStopRing()},2400)}
+function xStopRing(){if(xcallRingTimer){clearInterval(xcallRingTimer);xcallRingTimer=null}}
+function xStartClock(){if(xcallClockTimer)clearInterval(xcallClockTimer);xcallClockTimer=setInterval(()=>{const el=$('#xcallTimer');if(el&&xcallConnectedAt&&xcallState==='connected')el.textContent=fmtDuration(Date.now()-xcallConnectedAt)},1000)}
+function xStopClock(){if(xcallClockTimer){clearInterval(xcallClockTimer);xcallClockTimer=null}}
+
+function ensureExpressCallModal(){
+  let modal=$('#expressCallModal');
+  if(modal)return modal;
+  modal=document.createElement('div');
+  modal.id='expressCallModal';
+  modal.className='xcall-modal';
+  modal.hidden=true;
+  modal.innerHTML=`<div class="xcall-backdrop" data-close-call="1"></div><div class="xcall-sheet" role="dialog" aria-modal="true" aria-label="Llamada con tu motorizado"><div class="xcall-head"><div><strong id="xcallTitle">Llamar a tu motorizado</strong><small id="xcallSub">Llamada directa dentro de esta página</small></div><button type="button" class="xcall-close" data-close-call="1" aria-label="Cerrar"><svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div class="xcall-body" id="xcallBody"></div><audio id="expressRemoteAudio" autoplay playsinline></audio></div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener('click',e=>{
+    if(e.target.closest('[data-close-call]')&&xcallState==='idle')closeExpressCall();
+    else if(e.target.closest('#btnXcallStart'))startExpressCall();
+    else if(e.target.closest('#btnXcallAnswer'))answerExpressCall();
+    else if(e.target.closest('#btnXcallReject'))rejectExpressCall();
+    else if(e.target.closest('#btnXcallHangup'))hangupExpressCall();
+    else if(e.target.closest('#btnXcallMute'))toggleExpressMute();
+  });
+  return modal;
+}
+
+function renderExpressCallModal(){
+  const body=$('#xcallBody');if(!body)return;
+  const d=liveData||order?.lastLive||{};
+  const rName=d.riderName||'tu motorizado';
+  const phone=(d.riderPhone||'').trim();
+  const tel=normalizeTelHref(phone);
+  const wa=normalizePeruWhatsApp(phone);
+  const title=$('#xcallTitle'),sub=$('#xcallSub');
+  if(title)title.textContent=`Llamar a ${rName}`;
+  if(sub)sub.textContent=order?.serverId?`Pedido #${order.serverId} · Voz en vivo`:'Voz en vivo';
+
+  const errHtml=xcallError?`<div class="xcall-err">${esc(xcallError)}</div>`:'';
+  const fbHtml=(tel||wa)
+    ?`<div class="xcall-fallback"><small>O usa acceso rápido directo:</small><div class="xcall-fb-row">${tel?`<a class="xcall-fb-btn" href="tel:${esc(tel)}">${icon('phone')} Llamada telefónica (${esc(phone)})</a>`:''}${wa?`<a class="xcall-fb-btn wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div></div>`
+    :`<div class="xcall-fallback"><small>La llamada de voz aquí funciona directo por internet sin necesitar número telefónico.</small></div>`;
+
+  if(xcallState==='incoming'){
+    body.innerHTML=`${errHtml}<div class="xcall-status ringing"><div class="xcall-ring-ic">${icon('phone')}</div><strong>${esc(rName)} te está llamando</strong><span>Contesta para hablar por voz aquí mismo</span></div><div class="xcall-actions"><button type="button" class="xcall-btn answer" id="btnXcallAnswer">${icon('phone')} Contestar</button><button type="button" class="xcall-btn hangup" id="btnXcallReject">Rechazar</button></div>${fbHtml}`;
+    return;
+  }
+  if(xcallState==='calling'||xcallState==='connecting'){
+    body.innerHTML=`${errHtml}<div class="xcall-status ringing"><div class="xcall-ring-ic">${icon('phone')}</div><strong>${xcallState==='calling'?('Llamando a '+esc(rName)+'…'):'Conectando audio…'}</strong><span>Esperando que ${esc(rName)} conteste en su panel</span></div><div class="xcall-actions"><button type="button" class="xcall-btn hangup" id="btnXcallHangup">Colgar</button></div>${fbHtml}`;
+    return;
+  }
+  if(xcallState==='connected'){
+    const dur=xcallConnectedAt?fmtDuration(Date.now()-xcallConnectedAt):'00:00';
+    body.innerHTML=`${errHtml}<div class="xcall-status live"><div class="xcall-ring-ic live">${icon('phone')}</div><strong>Conectado con ${esc(rName)}</strong><span>En llamada · <b id="xcallTimer">${dur}</b></span></div><div class="xcall-actions"><button type="button" class="xcall-btn mute ${xcallMuted?'on':''}" id="btnXcallMute">${xcallMuted?'Micrófono silenciado':'Silenciar micrófono'}</button><button type="button" class="xcall-btn hangup" id="btnXcallHangup">Colgar</button></div>`;
+    return;
+  }
+  body.innerHTML=`${errHtml}<div class="xcall-status"><strong>Llamada de voz en esta misma página</strong><span>Habla directo con ${esc(rName)} sin salir de Shanghai Express.</span></div><div class="xcall-actions"><button type="button" class="xcall-btn primary" id="btnXcallStart">${icon('phone')} Llamar por voz aquí</button></div>${fbHtml}`;
+}
+
+function openExpressCall(){
+  if(!order?.serverId)return;
+  const modal=ensureExpressCallModal();
+  xcallError='';
+  modal.hidden=false;
+  document.body.classList.add('call-open');
+  renderExpressCallModal();
+  adjustExpressCallPoll(1000);
+}
+
+function closeExpressCall(){
+  const modal=$('#expressCallModal');
+  if(modal)modal.hidden=true;
+  document.body.classList.remove('call-open');
+  if(xcallState==='idle')adjustExpressCallPoll(0);
+}
+
+function xPostCall(payload){
+  if(!order?.serverId)return Promise.resolve(null);
+  return liveFetch(`/api/orders/${encodeURIComponent(order.serverId)}/call`,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(Object.assign({from:'client',callerName:order.customerName||'Cliente'},payload||{}))
+  },10000).then(r=>r.ok?r.json():null);
+}
+
+function xCreatePc(){
+  const conn=new RTCPeerConnection(XRTC_CONFIG);
+  conn.onicecandidate=e=>{if(e.candidate)xPostCall({action:'ice',callId:xcallId,candidate:e.candidate.toJSON?e.candidate.toJSON():e.candidate}).catch(()=>{})};
+  conn.ontrack=e=>{const a=$('#expressRemoteAudio');if(a&&e.streams&&e.streams[0]){a.srcObject=e.streams[0];a.play().catch(()=>{})}};
+  conn.onconnectionstatechange=()=>{
+    if(!xcallPc||xcallPc!==conn)return;
+    if(conn.connectionState==='connected'){xcallState='connected';if(!xcallConnectedAt)xcallConnectedAt=Date.now();xStopRing();xStartClock();renderExpressCallModal()}
+    else if(['failed','disconnected','closed'].includes(conn.connectionState)){if(xcallState==='connected'||xcallState==='connecting'){toast('Llamada finalizada');cleanupExpressCall(false)}}
+  };
+  return conn;
+}
+
+async function xGetMic(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Tu navegador no soporta llamada de voz aquí. Usa la llamada telefónica abajo.');
+  try{return await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false})}
+  catch(err){
+    if(err&&(err.name==='NotAllowedError'||err.name==='PermissionDeniedError'))throw new Error('Permiso de micrófono denegado. Actívalo en el navegador o usa la llamada telefónica abajo.');
+    throw new Error('No se pudo acceder al micrófono. Usa la llamada telefónica abajo.');
+  }
+}
+
+async function startExpressCall(){
+  if(!order?.serverId)return;
+  xcallError='';xcallState='calling';xcallId='CALL-'+Math.random().toString(36).slice(2,10);
+  renderExpressCallModal();adjustExpressCallPoll(1000);
+  try{
+    xcallLocalStream=await xGetMic();
+    xcallPc=xCreatePc();
+    xcallLocalStream.getTracks().forEach(t=>xcallPc.addTrack(t,xcallLocalStream));
+    const offer=await xcallPc.createOffer();
+    await xcallPc.setLocalDescription(offer);
+    const res=await xPostCall({action:'offer',callId:xcallId,sdp:{type:offer.type,sdp:offer.sdp}});
+    if(res&&res.seq)xcallSeq=Math.max(xcallSeq,res.seq);
+  }catch(err){
+    xcallError=err.message||'No se pudo iniciar la llamada.';
+    cleanupExpressCall(false);
+    renderExpressCallModal();
+  }
+}
+
+async function answerExpressCall(){
+  if(!order?.serverId||!xcallPendingOffer)return;
+  xStopRing();xcallError='';xcallState='connecting';renderExpressCallModal();adjustExpressCallPoll(1000);
+  try{
+    xcallLocalStream=await xGetMic();
+    xcallPc=xCreatePc();
+    xcallLocalStream.getTracks().forEach(t=>xcallPc.addTrack(t,xcallLocalStream));
+    await xcallPc.setRemoteDescription(new RTCSessionDescription(xcallPendingOffer));
+    for(const cand of xcallIceQueue){try{await xcallPc.addIceCandidate(new RTCIceCandidate(cand))}catch(_){}}
+    xcallIceQueue=[];
+    const answer=await xcallPc.createAnswer();
+    await xcallPc.setLocalDescription(answer);
+    const res=await xPostCall({action:'answer',callId:xcallId,sdp:{type:answer.type,sdp:answer.sdp}});
+    if(res&&res.seq)xcallSeq=Math.max(xcallSeq,res.seq);
+    xcallState='connected';xcallConnectedAt=Date.now();xStartClock();renderExpressCallModal();
+  }catch(err){
+    xcallError=err.message||'No se pudo contestar la llamada.';
+    cleanupExpressCall(true);
+    renderExpressCallModal();
+  }
+}
+
+function rejectExpressCall(){const cid=xcallId;cleanupExpressCall(false);closeExpressCall();xPostCall({action:'reject',callId:cid}).catch(()=>{})}
+function hangupExpressCall(){const cid=xcallId;cleanupExpressCall(false);renderExpressCallModal();xPostCall({action:'hangup',callId:cid}).catch(()=>{})}
+function toggleExpressMute(){xcallMuted=!xcallMuted;if(xcallLocalStream)xcallLocalStream.getAudioTracks().forEach(t=>{t.enabled=!xcallMuted});renderExpressCallModal()}
+
+function cleanupExpressCall(notify){
+  xStopRing();xStopClock();
+  const cid=xcallId,wasBusy=xcallState!=='idle';
+  if(xcallPc){try{xcallPc.close()}catch(_){}xcallPc=null}
+  if(xcallLocalStream){xcallLocalStream.getTracks().forEach(t=>t.stop());xcallLocalStream=null}
+  const a=$('#expressRemoteAudio');if(a)a.srcObject=null;
+  xcallState='idle';xcallConnectedAt=null;xcallMuted=false;xcallPendingOffer=null;xcallIceQueue=[];
+  if(notify&&wasBusy)xPostCall({action:'hangup',callId:cid}).catch(()=>{});
+  adjustExpressCallPoll(0);
+}
+
+async function handleExpressCallSignal(sig){
+  if(!sig||sig.from==='client')return;
+  if(sig.seq&&sig.seq<=xcallSeq)return;
+  if(sig.seq)xcallSeq=sig.seq;
+  if(sig.action==='offer'&&sig.sdp){
+    if(xcallState==='connected'||xcallState==='calling')return;
+    xcallId=sig.callId||null;xcallPendingOffer=sig.sdp;xcallIceQueue=[];xcallError='';xcallState='incoming';
+    const modal=ensureExpressCallModal();modal.hidden=false;document.body.classList.add('call-open');
+    renderExpressCallModal();xStartRing();adjustExpressCallPoll(1000);
+  }else if(sig.action==='answer'&&sig.sdp&&xcallPc&&xcallState==='calling'){
+    try{
+      await xcallPc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
+      for(const cand of xcallIceQueue){try{await xcallPc.addIceCandidate(new RTCIceCandidate(cand))}catch(_){}}
+      xcallIceQueue=[];xcallState='connected';xcallConnectedAt=Date.now();xStartClock();renderExpressCallModal();
+    }catch(_){}
+  }else if(sig.action==='ice'&&sig.candidate){
+    if(xcallPc&&xcallPc.remoteDescription){try{await xcallPc.addIceCandidate(new RTCIceCandidate(sig.candidate))}catch(_){}}
+    else xcallIceQueue.push(sig.candidate);
+  }else if(sig.action==='hangup'||sig.action==='reject'){
+    if(xcallState!=='idle'){
+      toast(sig.action==='reject'?'El motorizado rechazó la llamada':'El motorizado colgó la llamada');
+      cleanupExpressCall(false);
+      renderExpressCallModal();
+    }
+  }
+}
+
+async function pollExpressCallSignals(){
+  if(!order?.serverId)return;
+  try{
+    const r=await liveFetch(`/api/orders/${encodeURIComponent(order.serverId)}/call?since=${xcallSeq}&for=client`,{},6000);
+    if(!r.ok)return;
+    const d=await r.json();
+    if(d&&Array.isArray(d.signals)){for(const sig of d.signals)await handleExpressCallSignal(sig)}
+  }catch(_){}
+}
+
+function adjustExpressCallPoll(ms){
+  if(xcallPollTimer){clearInterval(xcallPollTimer);xcallPollTimer=null}
+  if(ms>0)xcallPollTimer=setInterval(pollExpressCallSignals,ms);
+}
+
 function handleAction(action){
   if(action==='skip-login')skipLogin();
   else if(action==='change-phone'){codeSent=false;loginError='';render()}
   else if(action==='switch-session')switchSession();
   else if(action==='retry-send'&&order){sendOrderToMotorizadoApp(order)}
   else if(action==='open-chat')openExpressChat();
-  else if(action==='no-rider-phone')toast('El motorizado aún no tiene teléfono registrado en su perfil');
+  else if(action==='open-call')openExpressCall();
 }
 setInterval(tickExpressTimers,1000);
 

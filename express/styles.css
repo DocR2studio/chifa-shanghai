@@ -460,3 +460,38 @@ dialog .primary{margin-top:22px}
 .xchat-send{width:44px;height:44px;border-radius:12px;border:0;background:linear-gradient(#0d5c45,#04382a);color:#fff6dc;display:grid;place-items:center;cursor:pointer;flex-shrink:0}
 .xchat-send:disabled{opacity:.5}
 body.chat-open{overflow:hidden}
+
+
+/* v22: Cronometro 4 etapas + Modal de llamada de voz in-page */
+.xtimers.xtimers-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:440px){.xtimers.xtimers-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.xcall-modal{position:fixed;inset:0;z-index:2100;display:grid;place-items:center;padding:16px}
+.xcall-modal[hidden]{display:none}
+.xcall-backdrop{position:absolute;inset:0;background:rgba(4,24,18,.72);backdrop-filter:blur(4px)}
+.xcall-sheet{position:relative;z-index:1;width:100%;max-width:410px;background:#fffaf0;border:1.5px solid #d9a93a;border-radius:20px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.xcall-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;background:linear-gradient(135deg,#04382a,#09543f);color:#fff6dc;border-bottom:1.5px solid #d9a93a}
+.xcall-head strong{display:block;font-size:16px;line-height:1.2}
+.xcall-head small{display:block;font-size:11.5px;color:#f3d98a}
+.xcall-close{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,246,220,.35);background:rgba(255,255,255,.12);color:#fff6dc;display:grid;place-items:center;cursor:pointer}
+.xcall-body{padding:16px}
+.xcall-err{padding:10px 12px;border-radius:10px;background:#fee2e2;color:#991b1b;font-size:12.5px;font-weight:600;margin-bottom:12px;border:1px solid #fecaca}
+.xcall-status{text-align:center;padding:18px 14px;border-radius:14px;background:#f7eed9;border:1px solid #e4cfa0;margin-bottom:14px;color:#1e1a14}
+.xcall-status strong{display:block;font-size:16px;margin-bottom:4px}
+.xcall-status span{display:block;font-size:13px;color:#5c4f38}
+.xcall-status.ringing{border-color:#d9a93a;background:#fdf6e3}
+.xcall-status.live{border-color:#16a34a;background:#ecfdf5}
+.xcall-ring-ic{width:54px;height:54px;margin:0 auto 10px;border-radius:50%;background:rgba(9,84,63,.12);color:#09543f;display:grid;place-items:center}
+.xcall-ring-ic.live{background:rgba(22,163,74,.16);color:#15803d}
+.xcall-actions{display:flex;flex-direction:column;gap:9px}
+.xcall-btn{width:100%;padding:13px 16px;border-radius:13px;border:0;font:inherit;font-size:15px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.xcall-btn.primary{background:linear-gradient(#0d5c45,#04382a);color:#fff6dc}
+.xcall-btn.answer{background:#16a34a;color:#fff}
+.xcall-btn.hangup{background:#dc2626;color:#fff}
+.xcall-btn.mute{background:#efe3c6;color:#1e1a14;border:1px solid #d5bd86}
+.xcall-btn.mute.on{background:#f59e0b;color:#1e1a14}
+.xcall-fallback{margin-top:14px;padding-top:12px;border-top:1px solid #e7d5ad}
+.xcall-fallback small{display:block;font-size:11.5px;color:#6b5c42;margin-bottom:8px}
+.xcall-fb-row{display:flex;gap:8px;flex-wrap:wrap}
+.xcall-fb-btn{flex:1;min-width:130px;padding:10px 12px;border-radius:11px;border:1px solid #d5bd86;background:#fff;color:#1e1a14;text-decoration:none;font-size:13px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.xcall-fb-btn.wa{background:#ecfdf5;border-color:#86efac;color:#166534}
+body.call-open{overflow:hidden}
