@@ -1,0 +1,97 @@
+/* Shanghai Express — capa premium (rediseño local). Solo apariencia. */
+:root{--rx-noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");--rx-r:18px;--rx-shadow:0 1px 0 #fff inset,0 10px 26px -14px #04382a40,0 2px 6px #04382a0f}
+
+/* Grano fino sobre el fondo exterior */
+body:after{content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;background-image:var(--rx-noise);background-size:160px;opacity:.05;mix-blend-mode:multiply}
+
+/* Superficie de la app: marfil con luz suave y celosía apenas visible */
+body:not(.login-open):not(.call-open) .app{background:radial-gradient(120% 26% at 50% 0,#ffffffb0 0,#0000 62%),linear-gradient(#fbf7ecf2,#f7f1e2f2),var(--lattice) 0 0/56px,var(--cream);box-shadow:0 0 0 1px #d9a93a66,0 0 100px #0007}
+body:not(.login-open):not(.call-open) .app:before{content:'';position:absolute;inset:0;pointer-events:none;background-image:var(--rx-noise);background-size:160px;opacity:.045;mix-blend-mode:multiply;z-index:0}
+body:not(.login-open):not(.call-open) .app>*{position:relative;z-index:1}
+body:not(.login-open):not(.call-open) .app>nav,body:not(.login-open):not(.call-open) .app>#cartDock{position:fixed}
+
+/* Cabecera: jade profundo en capas, filete dorado doble más fino */
+header{background:radial-gradient(90% 140% at 15% 0,#0d6a4c 0,#0000 60%),linear-gradient(180deg,#0a543c,#05452f 55%,#04382a);box-shadow:0 10px 24px -16px #000a}
+header:before{opacity:.11}
+header:after{height:5px;bottom:-5px;background:linear-gradient(90deg,#9a6f17,#f3d98a 30%,#d9a93a 60%,#f3d98a 85%,#9a6f17) 0 0/100% 1px no-repeat,linear-gradient(90deg,#9a6f1780,#d9a93a80,#9a6f1780) 0 4px/100% 1px no-repeat;opacity:1}
+.hlogo{box-shadow:0 0 0 3px #04382a,0 0 0 4.5px #f3d98a99,0 6px 14px #0007}
+.address{background:linear-gradient(180deg,#ffffff14,#ffffff08);border:1px solid #f3d98a33;border-radius:14px;padding:7px 12px 7px 10px;box-shadow:inset 0 1px 0 #ffffff1a}
+.address small{letter-spacing:2px;font-weight:700}
+
+/* Buscador */
+.search{border-radius:16px;border:1px solid #e6d9b4;background:linear-gradient(180deg,#fff,#fffdf7);box-shadow:0 1px 0 #fff inset,0 8px 20px -14px #04382a55,0 1px 2px #04382a0d}
+.search:focus-within{border-color:var(--gold);box-shadow:0 0 0 4px #d9a93a26,0 8px 20px -14px #04382a55}
+
+/* Títulos de sección */
+.sectiontitle h2{letter-spacing:-.2px}
+
+/* Tarjetas */
+.slide,.product,.localcard,.cartline,.totals,.ridercard,.assigned-card,.waiting-summary,.order-history,.eta{border-radius:var(--rx-r)}
+.slide{box-shadow:0 18px 34px -20px #032a20aa,0 0 0 1px #d9a93a40}
+.product{background:linear-gradient(180deg,#fff,#fffdf7);border:1px solid #ece1c4;box-shadow:var(--rx-shadow);overflow:hidden}
+.product img{border-radius:14px}
+.product strong{color:#05452f;font-weight:800}
+.add{box-shadow:0 4px 10px -4px #04382a80,inset 0 1px 0 #ffffff40}
+.localcard{box-shadow:0 16px 30px -20px #032a20aa,0 0 0 1px #d9a93a33}
+.cat .tile{border-radius:18px;box-shadow:var(--rx-shadow);border:1px solid #ece1c4}
+.chip{border-radius:999px;border:1px solid #e3d5ae;background:#fffdf7}
+.chip.active{background:linear-gradient(180deg,#0d6247,#05452f);border-color:#0a543c;color:#fff8e6;box-shadow:inset 0 1px 0 #ffffff26,0 6px 14px -8px #04382a99}
+
+/* Botones principales */
+.primary{background:linear-gradient(180deg,#c9303a,#a91d27 60%,#8f161e);box-shadow:inset 0 1px 0 #ffffff3d,0 10px 22px -10px #7f1219aa,0 2px 0 #6d1117;border-radius:15px;letter-spacing:.2px}
+.primary:active{transform:translateY(1px);box-shadow:inset 0 1px 0 #ffffff2d,0 4px 10px -6px #7f1219aa}
+
+/* Navegación inferior: barra flotante de vidrio verde */
+nav{background:linear-gradient(180deg,#0b5a40f2,#04382af5);border:1px solid #f3d98a40;box-shadow:0 18px 36px -16px #000c,inset 0 1px 0 #ffffff1f;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+nav button.active{color:#f3d98a}
+.dock{border-radius:16px;box-shadow:0 14px 28px -14px #000a,inset 0 1px 0 #ffffff26}
+
+/* Campos */
+label input,dialog input{border-radius:13px;border:1px solid #e0d2ab;background:#fffefb;box-shadow:inset 0 1px 2px #04382a0d}
+label input:focus{border-color:var(--gold);box-shadow:0 0 0 4px #d9a93a26}
+dialog{border-radius:22px;border:1px solid #e6d9b4;box-shadow:0 30px 60px -20px #000a}
+
+/* ---------- Pantalla de ingreso / registro ---------- */
+.login-screen{background:radial-gradient(100% 55% at 50% -5%,#12805c 0,#0000 62%),radial-gradient(80% 40% at 100% 30%,#0a7a5833 0,#0000 70%),linear-gradient(180deg,#0a543c,#05452f 45%,#032a20)}
+.login-screen:before{opacity:.1}
+.login-screen:after{content:'';position:absolute;inset:0;pointer-events:none;background-image:var(--rx-noise);background-size:160px;opacity:.07;mix-blend-mode:overlay}
+.login-logo:before{border-color:#f3d98acc;box-shadow:0 0 0 8px #d9a93a12,0 0 0 9px #f3d98a22,0 0 46px #3ddc9726}
+.login-logo img{border-color:#e6bf55;box-shadow:0 14px 30px #0008,inset 0 0 0 1px #fff3}
+.login-screen h1{text-shadow:0 2px 14px #0005}
+.login-sheet{background:radial-gradient(120% 40% at 50% 0,#fff 0,#0000 60%),linear-gradient(#fdf9eef5,#f8f2e2f5),var(--lattice) 0 0/52px,var(--cream);border-radius:30px 30px 0 0;box-shadow:0 -2px 0 0 #f3d98a,0 -5px 0 -1px #9a6f1766,0 -18px 40px #0007;padding-top:28px}
+.login-sheet label{font-weight:700;color:#1f3a2e;font-size:13px;letter-spacing:.1px}
+.login-sheet input{border-radius:14px}
+.phone-field{border-radius:14px;border:1px solid #dfd0a8;background:#fffefb;box-shadow:inset 0 1px 2px #04382a0d,0 1px 0 #fff;overflow:hidden}
+.phone-field:focus-within{border-color:var(--gold);box-shadow:0 0 0 4px #d9a93a26}
+.phone-field>span{background:linear-gradient(180deg,#f6efdc,#efe5cb);border-right:1px solid #e2d4ad;color:#05452f}
+.login-sheet .primary{min-height:52px}
+.fieldhint{color:#6f7563}
+
+/* Registro nuevo */
+.reg-steps{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 18px;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#8a8468}
+.reg-steps i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;border:1px solid #d9c99c;background:#fffdf6;color:#7a7458}
+.reg-steps .on i{background:linear-gradient(180deg,#0d6247,#05452f);border-color:#05452f;color:#f3d98a;box-shadow:0 0 0 3px #d9a93a33}
+.reg-steps .on{color:#05452f}
+.reg-steps b{width:26px;height:1px;background:linear-gradient(90deg,#d9c99c,#d9a93a)}
+.reg-field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.reg-field input{width:100%;padding:13px 14px;font-size:16px;color:var(--ink);outline:none}
+.reg-note{display:flex;gap:10px;align-items:flex-start;margin:14px 2px 0;padding:11px 13px;border-radius:13px;background:#0e4a3409;border:1px solid #0e4a341f;font-size:12px;line-height:1.55;color:#3f5448}
+.reg-note svg{width:18px;height:18px;flex:none;color:#0a7a58;margin-top:1px}
+.reg-wait{text-align:center}
+.reg-ref{display:inline-flex;align-items:center;gap:8px;margin:2px auto 14px;padding:6px 14px;border-radius:999px;border:1px solid #d9a93a80;background:linear-gradient(180deg,#fffdf6,#f7efd9);font-size:12px;color:#6b5a2a;letter-spacing:.6px}
+.reg-ref strong{font-size:14px;letter-spacing:2px;color:#05452f}
+.reg-status{display:flex;align-items:center;gap:10px;justify-content:center;margin:0 0 16px;font-size:13px;color:#3f5448}
+.reg-pulse{width:10px;height:10px;border-radius:50%;background:#d9a93a;box-shadow:0 0 0 0 #d9a93a88;animation:regPulse 1.8s ease-out infinite;flex:none}
+@keyframes regPulse{0%{box-shadow:0 0 0 0 #d9a93a88}100%{box-shadow:0 0 0 12px #d9a93a00}}
+.btn-wa{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;border-radius:15px;background:linear-gradient(180deg,#12805c,#0a7a58 55%,#076347);color:#fff;font-weight:800;font-size:15px;text-decoration:none;box-shadow:inset 0 1px 0 #ffffff3d,0 10px 22px -10px #05452faa,0 2px 0 #05452f}
+.btn-wa svg{width:21px;height:21px;fill:currentColor}
+.reg-code{margin-top:18px;padding-top:16px;border-top:1px dashed #dccb9f;text-align:left}
+.reg-code label{display:block;margin-bottom:8px}
+.reg-code input{width:100%;padding:13px 14px;font-size:24px;letter-spacing:10px;text-align:center;font-weight:800;color:#05452f;border-radius:14px;border:1px solid #dfd0a8;background:#fffefb;outline:none;box-shadow:inset 0 1px 2px #04382a0d}
+.reg-code input:focus{border-color:var(--gold);box-shadow:0 0 0 4px #d9a93a26}
+.reg-code .primary{margin-top:12px}
+.reg-links{display:flex;justify-content:center;gap:18px;margin-top:14px}
+.reg-msg{margin:12px 0 0;padding:10px 12px;border-radius:12px;font-size:12.5px;line-height:1.5;text-align:left}
+.reg-msg.bad{background:#b8222b0f;border:1px solid #b8222b40;color:#8f161e}
+.reg-msg.info{background:#0a7a580d;border:1px solid #0a7a5833;color:#05452f}
+.reg-checking{min-height:60dvh;display:grid;place-items:center;color:#f3d98a;font-size:13px;letter-spacing:1px}

@@ -83,7 +83,107 @@ let session=null,orders=[],pendingPhone='',codeSent=false,loginError='',storageA
 function readLocal(key,fallback){try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):fallback}catch(e){storageAvailable=false;return fallback}}
 function writeLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch(e){storageAvailable=false;return false}}
 function uniqueId(){return window.crypto?.randomUUID?.()||`${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`}
-function sessionValid(s){return s&&((s.kind==='phone'&&/^9\d{8}$/.test(s.phone)&&s.id===`phone-${s.phone}`)||(s.kind==='guest'&&typeof s.id==='string'&&/^guest-[a-z0-9-]+$/i.test(s.id)))}
+
+/* ===== Registro obligatorio de clientes con verificacion por codigo (Shanghai Express) ===== */
+const AUTH_KEY='shanghai-express:auth:v3', REG_KEY='shanghai-express:registro:v3';
+let regPending=null, regStage='form', regName='', regPhone='', regBusy=false, regMsg='', regMsgKind='bad', regPoll=null, regOffline=false, booting=true;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let regWaking=false;
+function setWaking(on){if(regWaking===on)return;regWaking=on;if(page==='login'&&!booting)render()}
+async function authApiOnce(path,opts,timeout){const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),timeout);try{const res=await fetch(MOTORIZADO_API+path,Object.assign({signal:ctrl.signal,cache:'no-store'},opts||{}));let d={};try{d=await res.json()}catch(e){}return {status:res.status,data:d}}finally{clearTimeout(t)}}
+// Render gratuito puede tardar en despertar: reintenta ante fallos de red, 502/503/504 o respuestas no JSON.
+async function authApi(path,opts){const waits=[0,2500,4000,6000,8000];let last=null;for(let i=0;i<waits.length;i++){if(waits[i])await sleep(waits[i]);try{const r=await authApiOnce(path,opts,i===0?20000:30000);if([502,503,504].includes(r.status)&&i<waits.length-1&&!(r.data&&r.data.error)){last=r;setWaking(true);continue}setWaking(false);return r}catch(e){last=e;if(i<waits.length-1)setWaking(true)}}setWaking(false);if(last&&typeof last.status==='number')return last;throw last||new Error('network')}
+function fmtPhone(p){p=String(p||'');return p.length===9?p.slice(0,3)+' '+p.slice(3,6)+' '+p.slice(6):p}
+function waIcon(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.1s.9 2.4 1 2.6a9.3 9.3 0 0 0 3.6 3.2c1.3.6 1.9.6 2.5.5.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2Z"/></svg>'}
+function shieldIcon(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.3 7.5 9.5 4.4-1.2 7.5-4.9 7.5-9.5V6Z"/><path d="m9 12 2 2 4-4"/></svg>'}
+function saveReg(){if(regPending)writeLocal(REG_KEY,regPending);else{try{localStorage.removeItem(REG_KEY)}catch(e){}}}
+function clearOldSessions(){try{localStorage.removeItem(SESSION_KEY);localStorage.removeItem(GUEST_KEY)}catch(e){}}
+function stopRegPoll(){if(regPoll){clearInterval(regPoll);regPoll=null}}
+function startRegPoll(){stopRegPoll();if(!regPending)return;regPoll=setInterval(checkRegStatus,5000)}
+async function checkRegStatus(){if(!regPending||page!=='login'){stopRegPoll();return}try{const r=await authApi('/api/customers/requests/'+encodeURIComponent(regPending.requestId),{headers:{'X-Request-Secret':regPending.secret}});if(r.status===404){regPending=null;saveReg();regStage='form';regMsg='Tu solicitud ya no está disponible. Vuelve a solicitar la verificación.';regMsgKind='bad';stopRegPoll();render();return}if(r.data&&r.data.request){const st=r.data.request.status;const prev=regStage;regPending=Object.assign({},regPending,r.data.request);saveReg();if(st!=='pending'){regStage=st==='verified'?'replaced':st;stopRegPoll();render()}else if(prev!=='waiting'){regStage='waiting';render()}}}catch(e){}}
+function activateCustomer(token,customer){stopRegPoll();regPending=null;saveReg();writeLocal(AUTH_KEY,{token,customer});session={kind:'customer',id:customer.id,phone:customer.phone,name:customer.name,userNo:customer.userNo,token};cart={};address='';$('#addressText').textContent='Elige tu dirección';loadOwnOrders();loginError='';regMsg='';go('home')}
+async function restoreAuth(){
+  clearOldSessions();
+  const auth=readLocal(AUTH_KEY,null);
+  if(auth&&typeof auth.token==='string'&&/^[a-f0-9]{64}$/.test(auth.token)){
+    try{const r=await authApi('/api/customers/session',{headers:{Authorization:'Bearer '+auth.token}});
+      if(r.status===200&&r.data.customer){booting=false;activateCustomer(auth.token,r.data.customer);return}
+      if(r.status===401){try{localStorage.removeItem(AUTH_KEY)}catch(e){}}
+      else regOffline=true;
+    }catch(e){regOffline=true}
+  } else if(auth){try{localStorage.removeItem(AUTH_KEY)}catch(e){}}
+  const pend=readLocal(REG_KEY,null);
+  if(!session&&pend&&typeof pend.requestId==='string'&&typeof pend.secret==='string'){regPending=pend;regName=pend.name||'';regPhone=pend.phone||'';regStage=pend.status&&pend.status!=='pending'&&pend.status!=='verified'?pend.status:'waiting';if(regStage==='waiting')startRegPoll()}
+  booting=false;page='login';render();if(regStage==='waiting'&&regPending)checkRegStatus();
+}
+function loginScreen(){
+  const hero=(title,intro)=>'<div class="login-hero"><div class="login-logo"><img src="assets/logo-delivery.png?v=6" alt="Shanghai Express Delivery"></div><span class="eyebrow">Tu ciudad, más cerca</span><h1>'+title+'</h1><p class="login-intro">'+intro+'</p></div>';
+  if(booting)return '<section class="login-screen">'+hero('Hola, qué bueno<br>tenerte por aquí.','Estamos preparando tu acceso.')+'<div class="login-sheet"><p class="reg-status"><span class="reg-pulse"></span>Verificando tu sesión…</p></div></section>';
+  if(regPending&&regStage!=='form'){
+    const p=regPending, label='Usuario '+esc(p.userNo||'');
+    let body='';
+    if(regStage==='waiting'){
+      body='<div class="reg-steps"><span class="on"><i>1</i></span><b></b><span class="on"><i>2</i></span><b></b><span><i>3</i></span></div>'
+      +'<div class="reg-wait"><span class="reg-ref">Solicitud · <strong>'+label+'</strong></span>'
+      +'<p class="reg-status"><span class="reg-pulse"></span>Esperando tu código de verificación</p></div>'
+      +'<a class="btn-wa" id="regWa" href="'+esc(p.waUrl||'#')+'" target="_blank" rel="noopener">'+waIcon()+' Enviar solicitud por WhatsApp</a>'
+      +'<p class="reg-note">'+shieldIcon()+'<span>Envía tu solicitud por WhatsApp a Shanghai Express. Te responderemos con un código de 6 dígitos; escríbelo aquí abajo para activar tu perfil.</span></p>'
+      +'<form id="verifyForm" class="reg-code"><label for="regCode">Código de verificación<input id="regCode" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="······" required></label>'
+      +(regMsg?'<p class="reg-msg '+regMsgKind+'" role="alert">'+esc(regMsg)+'</p>':'')
+      +(regWaking?'<p class="reg-msg info" role="status">Conectando con Shanghai Express… El servidor está despertando, espera unos segundos.</p>':'')
+      +'<button class="primary" type="submit" '+(regBusy?'disabled':'')+'>'+(regBusy?(regWaking?'Conectando…':'Verificando…'):'Verificar y entrar')+'</button></form>'
+      +'<div class="reg-links"><button class="text" type="button" data-action="reg-restart">Cambiar mis datos</button></div>';
+    } else {
+      const txt=regStage==='rejected'?'Tu solicitud fue rechazada. Si crees que es un error, comunícate con Shanghai Express.':regStage==='expired'?'Tu código venció. Solicita una nueva verificación.':regStage==='locked'?'Se agotaron los intentos con ese código. Solicita una nueva verificación.':'Tu solicitud ya no está activa. Solicita una nueva verificación.';
+      body='<div class="reg-wait"><span class="reg-ref">Solicitud · <strong>'+label+'</strong></span><p class="reg-msg bad" role="alert">'+txt+'</p></div>'
+      +'<button class="primary" type="button" data-action="reg-restart" style="width:100%">Solicitar nueva verificación</button>';
+    }
+    return '<section class="login-screen">'+hero('Verifica tu<br>número.','Hola, '+esc(p.name||'')+'. Celular +51 '+esc(fmtPhone(p.phone))+'.')+'<div class="login-sheet">'+body+'</div></section>';
+  }
+  return '<section class="login-screen">'+hero('Hola, qué bueno<br>tenerte por aquí.','Regístrate con tu nombre y tu celular para pedir en Shanghai Express.')+'<div class="login-sheet">'
+    +'<div class="reg-steps"><span class="on"><i>1</i> Tus datos</span><b></b><span><i>2</i> Verificación</span></div>'
+    +'<form id="loginForm">'
+    +'<div class="reg-field"><label for="regName">Nombre</label><input id="regName" name="name" autocomplete="name" maxlength="60" placeholder="Tu nombre" required value="'+esc(regName)+'"></div>'
+    +'<div class="reg-field"><label for="loginPhone">Celular</label><div class="phone-field"><span>PE <b>+51</b></span><input id="loginPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="9" pattern="9[0-9]{8}" placeholder="999 999 999" aria-describedby="loginHint" required value="'+esc(regPhone)+'"></div><p class="fieldhint" id="loginHint">Perú · 9 dígitos, empezando por 9.</p></div>'
+    +(regMsg?'<p class="reg-msg '+regMsgKind+'" role="alert">'+esc(regMsg)+'</p>':(regOffline?'<p class="reg-msg info">No pudimos comprobar tu sesión. Revisa tu conexión.</p><button class="text" type="button" data-action="reg-retry-session">Reintentar</button>':''))
+    +'<button class="primary" type="submit" '+(regBusy?'disabled':'')+'>'+(regBusy?(regWaking?'Conectando…':'Enviando…'):'Solicitar verificación')+'</button>'
+    +(regWaking?'<p class="reg-msg info" role="status">Conectando con Shanghai Express… El servidor está despertando, espera unos segundos.</p>':'')
+    +'</form>'
+    +'<p class="reg-note">'+shieldIcon()+'<span>Para cuidar tu cuenta, cada registro se verifica con un código que te envía Shanghai Express por WhatsApp.</span></p>'
+    +(!storageAvailable?'<p class="notice">El almacenamiento local no está disponible. Esta sesión solo durará mientras la pestaña esté abierta.</p>':'')+'</div></section>'
+}
+async function handleLogin(e){
+  e.preventDefault();const f=new FormData(e.currentTarget);
+  const name=String(f.get('name')||'').replace(/\s+/g,' ').trim(), phone=String(f.get('phone')||'').replace(/\D/g,'');
+  regName=name;regPhone=phone;
+  if(name.length<2){regMsg='Escribe tu nombre.';regMsgKind='bad';render();$('#regName')?.focus();return}
+  if(!/^9\d{8}$/.test(phone)){regMsg='Escribe un celular peruano de 9 dígitos que empiece por 9.';regMsgKind='bad';render();$('#loginPhone')?.focus();return}
+  regBusy=true;regMsg='';render();
+  try{const r=await authApi('/api/customers/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,phone})});
+    regBusy=false;
+    if(r.status===200&&r.data.request&&r.data.secret){regPending=Object.assign({},r.data.request,{requestId:r.data.request.id,secret:r.data.secret});saveReg();regStage='waiting';regMsg='';render();startRegPoll();return}
+    regMsg=r.data.error||'No pudimos enviar tu solicitud. Inténtalo de nuevo.';regMsgKind='bad';render();
+  }catch(err){regBusy=false;regMsg='Sin conexión con Shanghai Express. Revisa tu internet e inténtalo de nuevo.';regMsgKind='bad';render()}
+}
+async function handleVerify(e){
+  e.preventDefault();if(!regPending)return;
+  const code=String(new FormData(e.currentTarget).get('code')||'').replace(/\D/g,'');
+  if(!/^\d{6}$/.test(code)){regMsg='Escribe el código de 6 dígitos.';regMsgKind='bad';render();return}
+  regBusy=true;regMsg='';render();
+  try{const r=await authApi('/api/customers/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId:regPending.requestId,secret:regPending.secret,code})});
+    regBusy=false;
+    if(r.status===200&&r.data.token&&r.data.customer){activateCustomer(r.data.token,r.data.customer);return}
+    if(r.data.status&&r.data.status!=='pending'){regStage=r.data.status;stopRegPoll()}
+    regMsg=r.data.error||'No pudimos verificar el código.';regMsgKind='bad';render();
+  }catch(err){regBusy=false;regMsg='Sin conexión con Shanghai Express. Revisa tu internet e inténtalo de nuevo.';regMsgKind='bad';render()}
+}
+function regRestart(){stopRegPoll();if(regPending){regName=regPending.name||regName;regPhone=regPending.phone||regPhone}regPending=null;saveReg();regStage='form';regMsg='';render()}
+function skipLogin(){}
+function enterApp(next){session=next;cart={};address='';$('#addressText').textContent='Elige tu dirección';loadOwnOrders();go('home')}
+function switchSession(){const auth=readLocal(AUTH_KEY,null);if(auth&&auth.token){authApi('/api/customers/logout',{method:'POST',headers:{Authorization:'Bearer '+auth.token}}).catch(()=>{})}try{localStorage.removeItem(AUTH_KEY)}catch(e){}session=null;order=null;liveData=null;orders=[];cart={};address='';regPending=null;saveReg();regStage='form';regMsg='';$('#addressText').textContent='Elige tu dirección';go('login')}
+function sessionValid(s){return !!(s&&s.kind==='customer'&&typeof s.id==='string')}
+function sessionBar(){return '<div class="sessionbar"><span>'+(session?.kind==='customer'?esc(session.name||'Cliente')+' · Usuario '+esc(session.userNo||'')+' · +51 ••••••'+esc(String(session.phone||'').slice(-3)):'')+'</span><button class="text" data-action="switch-session">Cambiar</button></div>'}
+
 function ordersKey(){return `shanghai-express:orders:v2:${session.id}`}
 function orderDedupeKey(o){return String(o?.serverId||o?.id||'').trim().toUpperCase()}
 function dedupeOrders(list){
@@ -104,12 +204,6 @@ function dedupeOrders(list){
 }
 function loadOwnOrders(){if(!session){orders=[];order=null;liveData=null;return}const saved=readLocal(ordersKey(),[]);const filtered=Array.isArray(saved)?saved.filter(o=>o&&o.owner===session.id&&typeof o.id==='string'&&Number.isFinite(o.requestedAt)&&typeof o.address==='string'&&Number.isFinite(o.total)):[];orders=dedupeOrders(filtered);order=orders[0]||null;liveData=order?.lastLive||null;if(order){address=order.address;$('#addressText').textContent=address}}
 function saveOrders(){if(!session)return;orders=dedupeOrders(orders.filter(o=>o.owner===session.id));writeLocal(ordersKey(),orders)}
-function enterApp(next){session=next;writeLocal(SESSION_KEY,session);cart={};address='';$('#addressText').textContent='Elige tu dirección';loadOwnOrders();pendingPhone='';codeSent=false;loginError='';go('home')}
-function skipLogin(){let guest=readLocal(GUEST_KEY,null);if(typeof guest!=='string'||!/^guest-[a-z0-9-]+$/i.test(guest)){guest=`guest-${uniqueId()}`;writeLocal(GUEST_KEY,guest)}enterApp({kind:'guest',id:guest,skipped:true})}
-function switchSession(){session=null;order=null;liveData=null;orders=[];cart={};address='';pendingPhone='';codeSent=false;loginError='';writeLocal(SESSION_KEY,null);$('#addressText').textContent='Elige tu dirección';go('login')}
-function loginScreen(){return `<section class="login-screen"><div class="login-hero"><div class="login-logo"><img src="assets/logo-delivery.png?v=6" alt="Shanghai Express Delivery"></div><span class="eyebrow">Tu ciudad, más cerca</span><h1>${codeSent?'Un paso más.<br>Ya casi estás.':'Hola, qué bueno<br>tenerte por aquí.'}</h1><p class="login-intro">${codeSent?`Código para +51 ${esc(pendingPhone)}.`:'Ingresa con tu celular o explora sin registrarte. Tu próximo antojo está cerca.'}</p></div><div class="login-sheet"><form id="loginForm">${!codeSent?`<label for="loginPhone">Tu número de celular</label><div class="phone-field"><span>PE <b>+51</b></span><input id="loginPhone" name="phone" type="tel" inputmode="numeric" autocomplete="off" maxlength="9" minlength="9" pattern="9[0-9]{8}" placeholder="999 999 999" aria-describedby="loginHint" required value="${esc(pendingPhone)}"></div><p class="fieldhint" id="loginHint">Perú · 9 dígitos, empezando por 9.</p>`:`<label for="loginCode">Código de 6 dígitos<input id="loginCode" name="code" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required aria-describedby="loginHint"></label><p class="fieldhint" id="loginHint">Escribe <strong>123456</strong> para continuar.</p>`}<p class="formerror" role="alert">${esc(loginError)}</p><button class="primary" type="submit">${codeSent?'Ingresar a Shanghai Express':'Continuar'}</button></form>${codeSent?'<button class="text" data-action="change-phone">Cambiar número</button>':''}<button class="skip-login" data-action="skip-login">Omitir <span>Explorar sin registrarme →</span></button>${!storageAvailable?'<p class="notice">El almacenamiento local no está disponible. Esta sesión solo durará mientras la pestaña esté abierta.</p>':''}</div></section>`}
-function handleLogin(e){e.preventDefault();const f=new FormData(e.currentTarget);if(!codeSent){const value=String(f.get('phone')||'').trim();if(!/^9\d{8}$/.test(value)){loginError='Escribe un celular peruano de 9 dígitos.';render();return}pendingPhone=value;codeSent=true;loginError='';render();$('#loginCode')?.focus()}else{if(String(f.get('code'))!=='123456'){loginError='Código incorrecto. Escribe 123456 para continuar.';render();return}enterApp({kind:'phone',id:`phone-${pendingPhone}`,phone:pendingPhone,skipped:false})}}
-function sessionBar(){return `<div class="sessionbar"><span>${session?.kind==='phone'?`Sesión · +51 ••••••${esc(session.phone.slice(-3))}`:'Explorando como invitado'}</span><button class="text" data-action="switch-session">Cambiar</button></div>`}
 
 function fmtTime(ts){if(!ts)return '';try{return new Date(ts).toLocaleTimeString('es-PE',{hour:'numeric',minute:'2-digit',hour12:true})}catch(e){return ''}}
 function normalizePeruWhatsApp(phone){const digits=String(phone||'').replace(/\D+/g,'');if(!digits)return '';if(digits.length===9&&digits.startsWith('9'))return '51'+digits;return digits}
@@ -445,7 +539,7 @@ function render(){
   document.body.classList.remove('call-open','chat-open');
   nav();dock();
   main.innerHTML=page==='login'?loginScreen():page==='home'?home():page==='category'?categoryPage():page==='categories'?`${head('Explora Abancay')}<section>${tiles()}<div class="sectiontitle"><h2>Tu primer local</h2></div>${storecard()}</section>`:page==='cart'?cartPage():page==='checkout'?checkout():tracking();
-  if(page==='login'){$('#loginForm').addEventListener('submit',handleLogin);return}
+  if(page==='login'){if($('#loginForm'))$('#loginForm').addEventListener('submit',handleLogin);if($('#verifyForm'))$('#verifyForm').addEventListener('submit',handleVerify);return}
   main.classList.remove('enter');void main.offsetWidth;main.classList.add('enter');
   if(page==='home')initSlider();else clearInterval(sliderTimer);
   revealCards();imgFade();
@@ -813,8 +907,8 @@ function adjustExpressCallPoll(ms){
 }
 
 function handleAction(action){
-  if(action==='skip-login')skipLogin();
-  else if(action==='change-phone'){codeSent=false;loginError='';render()}
+  if(action==='reg-restart')regRestart();
+  else if(action==='reg-retry-session'){regOffline=false;booting=true;render();restoreAuth()}
   else if(action==='switch-session')switchSession();
   else if(action==='retry-send'&&order){sendOrderToMotorizadoApp(order)}
   else if(action==='open-chat')openExpressChat();
@@ -833,6 +927,6 @@ try{if(!localStorage.getItem(CLEAN_KEY)){
   stale.forEach(k=>localStorage.removeItem(k));
   localStorage.setItem(CLEAN_KEY,String(Date.now()));
 }}catch(e){}
-const restored=readLocal(SESSION_KEY,null);if(sessionValid(restored)&&restored.kind==='phone')pendingPhone=restored.phone||'';session=null;loadOwnOrders();page='login';render();
-window.addEventListener('storage',e=>{if(e.key===SESSION_KEY||e.key===null){const fresh=readLocal(SESSION_KEY,null);if(!sessionValid(fresh)||fresh.id!==session?.id){session=null;order=null;liveData=null;orders=[];cart={};address='';$('#addressText').textContent='Elige tu dirección';go('login')}}else if(session&&e.key===ordersKey()){const selectedId=order?.id;loadOwnOrders();order=orders.find(o=>o.id===selectedId)||orders[0]||null;liveData=order?.lastLive||null;if(page==='tracking')render()}});
+session=null;loadOwnOrders();page='login';render();restoreAuth();
+window.addEventListener('storage',e=>{if(e.key===AUTH_KEY){const fresh=readLocal(AUTH_KEY,null);if(session&&(!fresh||!fresh.token||fresh.token!==session.token)){session=null;order=null;liveData=null;orders=[];cart={};address='';$('#addressText').textContent='Elige tu dirección';go('login')}}else if(false){const fresh=null;if(!sessionValid(fresh)||fresh.id!==session?.id){session=null;order=null;liveData=null;orders=[];cart={};address='';$('#addressText').textContent='Elige tu dirección';go('login')}}else if(session&&e.key===ordersKey()){const selectedId=order?.id;loadOwnOrders();order=orders.find(o=>o.id===selectedId)||orders[0]||null;liveData=order?.lastLive||null;if(page==='tracking')render()}});
 (()=>{const s=document.getElementById('splash');if(!s)return;let done=false;const hide=()=>{if(done)return;done=true;s.classList.add('out');setTimeout(()=>s.remove(),700)};s.addEventListener('click',hide);setTimeout(hide,1900)})();
